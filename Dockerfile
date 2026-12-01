@@ -19,4 +19,5 @@ COPY --from=build /urbanflow/apps/web/dist ./apps/web/dist
 COPY package.json ./
 COPY scripts ./scripts
 COPY tests ./tests
+COPY emulators/reader.mjs ./emulators/reader.mjs
 ENV NODE_ENV=production

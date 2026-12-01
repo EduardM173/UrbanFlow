@@ -34,7 +34,7 @@ export function checkKey(actual:string|undefined,key:string) {
 export const safeCorrelation=(value:unknown)=>typeof value==='string'&&/^[A-Za-z0-9_.:-]{1,80}$/.test(value)?value:randomUUID();
 export const optionalHeader=(req:Request,name:string)=>req.get(name)||undefined;
 export type Context = {actor?:Actor; req:Request; correlation:string; key:string};
-type Access='public'|'internal'|'gps'|'reader'|'emergency'|readonly Role[];
+type Access='public'|'internal'|'gps'|'reader'|'emergency'|'finance-hook'|readonly Role[];
 type Endpoint = {method:string; path:string; access:Access; schema?:z.ZodType; handler:(data:any,ctx:Context)=>Promise<unknown>};
 export const endpoint=<T>(method:string,path:string,access:Access,schema:z.ZodType<T>|undefined,handler:(data:T,ctx:Context)=>Promise<unknown>):Endpoint=>({method,path,access,schema,handler});
 export const role=(ctx:Context)=>ensure(ctx.actor);
@@ -56,7 +56,8 @@ export async function call<T=any>(name:Service|'emulator',path:string,data?:unkn
 }
 export function errorResponse(error:unknown,correlation:string,res:Response) {
   if(error instanceof ApiError) return res.status(error.status).json({code:error.code,message:error.message,fieldErrors:error.fieldErrors,correlationId:correlation});
-  console.error('request failed',correlation,error);
+  const failure=error as {name?:string;code?:string};
+  console.error('request failed',correlation,failure?.name??'Error',failure?.code??'');
   return res.status(500).json({code:'INTERNAL_ERROR',message:'Ocurrió un error. Intenta de nuevo con la misma operación.',correlationId:correlation});
 }
 export async function makeService(name:Service|'emulator',routes:Endpoint[],ready=async()=>true) {
@@ -82,7 +83,7 @@ export async function makeService(name:Service|'emulator',routes:Endpoint[],read
           actor=session(req.get('authorization')?.replace(/^Bearer /,''));
           if(!entry.access.includes(actor.role)) reject(403,'FORBIDDEN','Tu cuenta no tiene permiso.');
         } else if(entry.access!=='public') {
-          const keys={internal:['x-uf-internal','UF_INTERNAL_SECRET'],gps:['x-uf-source','UF_GPS_SECRET'],reader:['x-uf-source','UF_READER_SECRET'],emergency:['x-uf-source','UF_EMERGENCY_SECRET']} as const;
+          const keys={internal:['x-uf-internal','UF_INTERNAL_SECRET'],gps:['x-uf-source','UF_GPS_SECRET'],reader:['x-uf-source','UF_READER_SECRET'],emergency:['x-uf-source','UF_EMERGENCY_SECRET'],'finance-hook':['x-uf-source','UF_FINANCE_SECRET']} as const;
           const [header,key]=keys[entry.access as keyof typeof keys];
           checkKey(req.get(header),key);
         }
@@ -92,7 +93,7 @@ export async function makeService(name:Service|'emulator',routes:Endpoint[],read
           const fieldErrors=Object.fromEntries(result.error.issues.map(issue=>[issue.path.join('.')||'form',issue.message]));
           throw new ApiError(422,'VALIDATION_ERROR','Revisa los datos indicados.',fieldErrors);
         }
-        const key=req.get('idempotency-key')??correlation;
+        const key=req.get('idempotency-key')??randomUUID();
         if(!/^[a-zA-Z0-9_.:-]{1,100}$/.test(key)) reject(400,'INVALID_KEY','Referencia de operación inválida.');
         const data=await entry.handler(result?.data??input,{req,actor,correlation,key});
         return res.json(data??{ok:true});

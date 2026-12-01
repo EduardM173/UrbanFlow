@@ -15,6 +15,7 @@ x-env: &env
   UF_GPS_SECRET: ${UF_GPS_SECRET:-urbanflow-lab-gps-source-key}
   UF_EMERGENCY_SECRET: ${UF_EMERGENCY_SECRET:-urbanflow-lab-emergency-source-key}
   UF_READER_SECRET: ${UF_READER_SECRET:-urbanflow-lab-reader-key}
+  UF_FINANCE_SECRET: ${UF_FINANCE_SECRET:-urbanflow-lab-financial-provider-key}
   UF_DEVICE_SECRET: ${UF_DEVICE_SECRET:-urbanflow-lab-device-key}
 x-ready: &ready
   postgres: {condition: service_healthy}
@@ -24,7 +25,9 @@ services:
     <<: *app
     build: .
     command: [node, dist/apps/api-gateway/main.js]
-    environment: *env
+    environment:
+      <<: *env
+      UF_DEMO_PASSWORD: ${UF_DEMO_PASSWORD:-UrbanFlow!2026}
     ports: ["127.0.0.1:${UF_WEB_PORT:-4173}:3000"]
     depends_on:
       identity: {condition: service_healthy}

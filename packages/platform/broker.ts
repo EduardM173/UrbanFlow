@@ -8,7 +8,9 @@ export async function connectProducer(name:string) {
   const admin=client.admin();
   await admin.connect();
   try {
-    await admin.createTopics({waitForLeaders:true,topics:[{topic,numPartitions:6},{topic:deadLetterTopic,numPartitions:3}]});
+    const existing=new Set(await admin.listTopics());
+    const topics=[{topic,numPartitions:6},{topic:deadLetterTopic,numPartitions:3}].filter(item=>!existing.has(item.topic));
+    if(topics.length) await admin.createTopics({waitForLeaders:true,topics});
   } finally {
     await admin.disconnect();
   }
