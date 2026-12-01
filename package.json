@@ -1,0 +1,43 @@
+{
+  "name": "urbanflow",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "prisma generate && tsc -p tsconfig.server.json && npm run build -w @urbanflow/web",
+    "test": "node --test tests/unit/*.test.mjs",
+    "integration": "node tests/integration.mjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.1.11",
+    "@nestjs/core": "11.1.11",
+    "@nestjs/platform-express": "11.1.11",
+    "@nestjs/swagger": "11.2.3",
+    "@prisma/client": "6.19.0",
+    "@aws-sdk/client-s3": "3.1183.0",
+    "express": "5.1.0",
+    "jsonwebtoken": "9.0.3",
+    "kafkajs": "2.2.4",
+    "neo4j-driver": "5.28.2",
+    "pg": "8.16.3",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "socket.io": "4.8.1",
+    "web-push": "3.6.7",
+    "zod": "4.1.13"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.5",
+    "@types/jsonwebtoken": "9.0.10",
+    "@types/node": "22.19.1",
+    "@types/pg": "8.15.6",
+    "@types/web-push": "3.6.4",
+    "prisma": "6.19.0",
+    "typescript": "5.9.3"
+  }
+}

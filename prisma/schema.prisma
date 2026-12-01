@@ -1,0 +1,18 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Record {
+  collection String
+  id         String
+  value      Json
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  @@id([collection, id])
+  @@map("records")
+}

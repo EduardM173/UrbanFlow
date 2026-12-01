@@ -1,0 +1,36 @@
+{
+  "name": "@urbanflow/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.2.8",
+    "@hookform/resolvers": "5.2.2",
+    "@radix-ui/react-alert-dialog": "1.1.15",
+    "@tanstack/react-query": "5.90.12",
+    "@tanstack/react-table": "8.21.3",
+    "leaflet": "1.9.4",
+    "lucide-react": "0.555.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-hook-form": "7.67.0",
+    "react-leaflet": "5.0.0",
+    "react-router-dom": "7.10.1",
+    "recharts": "3.5.1",
+    "socket.io-client": "4.8.1",
+    "sonner": "2.0.7",
+    "zod": "4.1.13"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.1.17",
+    "@types/leaflet": "1.9.21",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.1.2",
+    "tailwindcss": "4.1.17",
+    "vite": "7.2.7"
+  }
+}

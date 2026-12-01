@@ -1,0 +1,167 @@
+name: urbanflow
+x-app: &app
+  image: urbanflow-app:local
+  restart: unless-stopped
+  healthcheck:
+    test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+    interval: 10s
+    timeout: 4s
+    retries: 12
+x-env: &env
+  NODE_ENV: production
+  KAFKA_BROKERS: broker:9092
+  UF_SESSION_SECRET: ${UF_SESSION_SECRET:-urbanflow-lab-session-change-before-any-deployment}
+  UF_INTERNAL_SECRET: ${UF_INTERNAL_SECRET:-urbanflow-lab-interservice-change-before-any-deployment}
+  UF_GPS_SECRET: ${UF_GPS_SECRET:-urbanflow-lab-gps-source-key}
+  UF_EMERGENCY_SECRET: ${UF_EMERGENCY_SECRET:-urbanflow-lab-emergency-source-key}
+  UF_READER_SECRET: ${UF_READER_SECRET:-urbanflow-lab-reader-key}
+  UF_DEVICE_SECRET: ${UF_DEVICE_SECRET:-urbanflow-lab-device-key}
+x-ready: &ready
+  postgres: {condition: service_healthy}
+  broker: {condition: service_healthy}
+services:
+  web:
+    <<: *app
+    build: .
+    command: [node, dist/apps/api-gateway/main.js]
+    environment: *env
+    ports: ["127.0.0.1:${UF_WEB_PORT:-4173}:3000"]
+    depends_on:
+      identity: {condition: service_healthy}
+      broker: {condition: service_healthy}
+  identity:
+    <<: *app
+    command: [node, dist/services/identity/main.js]
+    environment:
+      <<: *env
+      DATABASE_URL: postgresql://uf_identity:uf_identity_local_only@postgres:5432/uf_identity
+      UF_DEMO_PASSWORD: ${UF_DEMO_PASSWORD:-UrbanFlow!2026}
+    depends_on: *ready
+  routing:
+    <<: *app
+    command: [node, dist/services/routing/main.js]
+    environment:
+      <<: *env
+      DATABASE_URL: postgresql://uf_routing:uf_routing_local_only@postgres:5432/uf_routing
+      NEO4J_URI: bolt://neo4j:7687
+      UF_NEO_PASSWORD: ${UF_NEO_PASSWORD:-uf_graph_lab_password}
+    depends_on:
+      <<: *ready
+      neo4j: {condition: service_healthy}
+  telemetry:
+    <<: *app
+    command: [node, dist/services/telemetry/main.js]
+    environment:
+      <<: *env
+      DATABASE_URL: postgresql://uf_telemetry:uf_telemetry_local_only@timescale:5432/uf_telemetry
+    depends_on:
+      timescale: {condition: service_healthy}
+      broker: {condition: service_healthy}
+  payments:
+    <<: *app
+    command: [node, dist/services/payments/main.js]
+    environment:
+      <<: *env
+      DATABASE_URL: postgresql://uf_payments:uf_payments_local_only@postgres:5432/uf_payments
+    depends_on: *ready
+  traffic:
+    <<: *app
+    command: [node, dist/services/traffic/main.js]
+    environment:
+      <<: *env
+      DATABASE_URL: postgresql://uf_traffic:uf_traffic_local_only@postgres:5432/uf_traffic
+    depends_on: *ready
+  shared-mobility:
+    <<: *app
+    command: [node, dist/services/shared-mobility/main.js]
+    environment:
+      <<: *env
+      DATABASE_URL: postgresql://uf_mobility:uf_mobility_local_only@postgres:5432/uf_mobility
+    depends_on: *ready
+  prediction:
+    <<: *app
+    command: [node, dist/services/prediction/main.js]
+    environment:
+      <<: *env
+      DATABASE_URL: postgresql://uf_prediction:uf_prediction_local_only@postgres:5432/uf_prediction
+      UF_S3_BUCKET: ${UF_S3_BUCKET:-}
+      UF_S3_KEY: ${UF_S3_KEY:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+    depends_on: *ready
+  notifications:
+    <<: *app
+    command: [node, dist/services/notifications/main.js]
+    environment:
+      <<: *env
+      DATABASE_URL: postgresql://uf_notifications:uf_notifications_local_only@postgres:5432/uf_notifications
+      UF_VAPID_PUBLIC: ${UF_VAPID_PUBLIC:-}
+      UF_VAPID_PRIVATE: ${UF_VAPID_PRIVATE:-}
+      UF_VAPID_SUBJECT: ${UF_VAPID_SUBJECT:-}
+    depends_on: *ready
+  audit-analytics:
+    <<: *app
+    command: [node, dist/services/audit-analytics/main.js]
+    environment:
+      <<: *env
+      DATABASE_URL: postgresql://uf_audit:uf_audit_local_only@postgres:5432/uf_audit
+    depends_on: *ready
+  emulator:
+    <<: *app
+    command: [node, dist/emulators/main.js]
+    environment:
+      <<: *env
+      EMULATOR_DB: /data/devices.sqlite
+    volumes: [emulator:/data]
+  postgres:
+    image: postgres:16.11-alpine
+    environment:
+      POSTGRES_USER: uf_admin
+      POSTGRES_PASSWORD: ${UF_PRISMA_ADMIN:-uf_lab_admin_password}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./infrastructure/init-postgres.sh:/docker-entrypoint-initdb.d/01-urbanflow.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U uf_admin -d postgres"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+  timescale:
+    image: timescale/timescaledb:2.23.1-pg16
+    environment:
+      POSTGRES_USER: uf_telemetry
+      POSTGRES_PASSWORD: uf_telemetry_local_only
+      POSTGRES_DB: uf_telemetry
+    volumes: [timescale:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U uf_telemetry"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+  neo4j:
+    image: neo4j:5.26.18-community
+    environment:
+      NEO4J_AUTH: neo4j/${UF_NEO_PASSWORD:-uf_graph_lab_password}
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 384m
+      NEO4J_server_memory_pagecache_size: 128m
+    volumes: [neo4j:/data]
+    healthcheck:
+      test: [CMD-SHELL, 'cypher-shell -u neo4j -p "$${NEO4J_AUTH#neo4j/}" "RETURN 1"']
+      interval: 10s
+      timeout: 7s
+      retries: 24
+  broker:
+    image: docker.redpanda.com/redpandadata/redpanda:v26.3.1
+    command: [redpanda, start, --mode, dev-container, --smp, "1", --memory, 512M, --reserve-memory, 0M, --kafka-addr, "0.0.0.0:9092", --advertise-kafka-addr, "broker:9092"]
+    volumes: [broker:/var/lib/redpanda/data]
+    healthcheck:
+      test: [CMD, rpk, cluster, info, -X, brokers=broker:9092]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+volumes:
+  postgres:
+  timescale:
+  neo4j:
+  broker:
+  emulator:
