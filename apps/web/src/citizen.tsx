@@ -1,0 +1,229 @@
+import {useEffect,useState} from 'react';
+import {Link as NavLink,useNavigate} from 'react-router-dom';
+import {useForm} from 'react-hook-form';
+import {zodResolver} from '@hookform/resolvers/zod';
+import {z} from 'zod';
+import {QRCodeSVG} from 'qrcode.react';
+import {ArrowDownUp,ArrowRight,Bike,Bus,Check,ChevronRight,Clock3,Coins,LocateFixed,MapPin,Navigation,ScanLine,Sprout,Wallet as WalletIcon} from 'lucide-react';
+import {api,dateTime,download,formatMoney,localTime,modeNames,useAction,useFeed,type Actor} from './api';
+import {Badge,Confirm,Empty,ErrorSummary,Feedback,Feed,Field,Form,PageHeader,Panel,Row} from './ui';
+import {MapPanel,Mode,type Link,type Point,type Vehicle} from './map';
+
+export type Catalog={points:Point[];links:Link[];source:string};
+export type Live={vehicles:Vehicle[];arrivals:{serviceId:string;stopId:string;observedAt:string;mode:string;delaySec:number}[];asOf:string;freshSeconds:number};
+type Option={quoteId:string;minutes:number;price:number;co2:number;expiresAt:string;fareVersion:number;legs:Link[];reservation:number};
+type Trip={id:string;status:string;funds:string;fareVersion:number;version:number;actual:number;estimated:number;startedAt:string;closedAt?:string;
+  receipt?:string;locationAllowed:boolean;sharedPermit?:string;option?:Option;verified:{leg:string;mode:string;channel:string;price:number;at:string}[]};
+type Trips={current:Trip|null;history:Trip[]};
+type Shared={id:string;name:string;mode:string;station:string;battery:number;state:string;organization:string;stationName:string};
+type Reservation={id:string;vehicleId:string;tripId:string;state:string;expiresAt:string;destination?:string;fault?:boolean;price?:number};
+const tripsPath='routing/trips';
+const planner=z.object({origin:z.string().min(1,'Elige un origen.'),destination:z.string().min(1,'Elige un destino.'),
+  criteria:z.enum(['fastest','cheapest','cleanest']),departure:z.string(),modes:z.array(z.string()).min(1,'Selecciona al menos un modo.')})
+  .refine(data=>!data.origin||data.origin!==data.destination,{path:['destination'],message:'El destino debe ser distinto del origen.'});
+
+export function Planner({actor}:{actor?:Actor}) {
+  const catalog=useFeed<Catalog>('routing/catalog');
+  const live=useFeed<Live>('telemetry/live',12000);
+  const current=useFeed<Trips>(tripsPath,7000,Boolean(actor));
+  const navigate=useNavigate();
+  const action=useAction();
+  const startup=useAction();
+  const [routes,setRoutes]=useState<Option[]|null>(null);
+  const [selected,setSelected]=useState<Option|null>(null);
+  const [attempt,setAttempt]=useState(0);
+  const [choosing,setChoosing]=useState<'origin'|'destination'>('origin');
+  const [consent,setConsent]=useState(false);
+  const {register,handleSubmit,formState:{errors},watch,setValue}=useForm<z.infer<typeof planner>>({resolver:zodResolver(planner),
+    defaultValues:{origin:'central',destination:'civico',criteria:'fastest',departure:'',modes:['walk','bus','metro','scooter','bicycle','carpool']},shouldFocusError:false});
+  const origin=watch('origin'),destination=watch('destination');
+  const change=(where:'origin'|'destination',point:Point)=>{
+    setValue(where,point.id,{shouldDirty:true,shouldValidate:true});
+    setChoosing(where==='origin'?'destination':'origin');
+  };
+  const plan=handleSubmit(({departure,...values})=>void action.run<{routes:Option[]}>('routing/plan',{
+    ...values,departureAt:departure?new Date(departure+'-04:00').toISOString():undefined,
+  },result=>{setRoutes(result.routes);setSelected(result.routes[0]??null);}),()=>setAttempt(n=>n+1));
+  const begin=()=>selected&&void startup.run<Trip>('routing/start',{quoteId:selected.quoteId,locationAllowed:consent},trip=>{
+    if(trip.status==='CANCELLED') startup.setMessage('La operación quedó cancelada. Consulta tu saldo en Pagos.');
+    else navigate('/app/viajes');
+  });
+  const nodes=catalog.data?.points??[];
+  const name=(id:string)=>nodes.find(p=>p.id===id)?.name??id;
+  const results=routes??[];
+  return <>
+    <PageHeader section="Movilidad urbana" title="Planifica tu viaje" description="Encuentra la mejor forma de moverte y compara tiempo, costo y emisiones.">
+      {current.data?.current?<NavLink className="button primary" to="/app/viajes">Ver viaje activo <ArrowRight size={17}/></NavLink>:<span className="lab-label"><i/> Red de demostración</span>}
+    </PageHeader>
+    <div className="planner-grid">
+      <Panel className="journey-panel" title="Buscar recorrido" description="Elige paradas de la red para calcular tu itinerario.">
+        <Form onSubmit={plan}>
+          <ErrorSummary errors={Object.fromEntries(Object.entries(errors).map(([key,value])=>[key,value.message]))} attempt={attempt}/>
+          <div className="stop-group">
+            <Field id="origin" label="Origen" error={errors.origin?.message}><div className="decor-input"><LocateFixed size={18}/><select id="origin" {...register('origin')} value={origin} onFocus={()=>setChoosing('origin')} aria-invalid={Boolean(errors.origin)} aria-describedby={errors.origin?'origin-error':undefined}>
+              <option value="">Elige una parada</option>{nodes.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></div></Field>
+            <button type="button" className="icon-button swap" aria-label="Intercambiar origen y destino" onClick={()=>{setValue('origin',destination,{shouldDirty:true});setValue('destination',origin,{shouldDirty:true});}}><ArrowDownUp size={17}/></button>
+            <Field id="destination" label="Destino" error={errors.destination?.message}><div className="decor-input accent-field"><MapPin size={18}/><select id="destination" {...register('destination')} value={destination} onFocus={()=>setChoosing('destination')} aria-invalid={Boolean(errors.destination)} aria-describedby={errors.destination?'destination-error':undefined}>
+              <option value="">Elige una parada</option>{nodes.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></div></Field>
+          </div>
+          <Field id="criteria" label="Priorizar"><select id="criteria" {...register('criteria')}><option value="fastest">Menor tiempo</option><option value="cheapest">Menor costo</option><option value="cleanest">Menos CO₂ estimado</option></select></Field>
+          <details className="settings"><summary>Horario y modos de transporte</summary><div className="detail-body">
+            <Field id="departure" label="Hora de salida" help="Deja vacío para salir ahora. Hora de Bolivia (UTC−4)."><input type="datetime-local" id="departure" {...register('departure')} aria-describedby="departure-help"/></Field>
+            <fieldset className="check-grid"><legend>Modos permitidos</legend>
+              {Object.entries(modeNames).map(([mode,text])=><label key={mode}><input type="checkbox" value={mode} {...register('modes')}/>{text}</label>)}
+            </fieldset></div></details>
+          <button type="submit" className="button primary full" disabled={action.pending||!nodes.length}><Navigation size={18}/> Calcular alternativas <ArrowRight size={17}/></button>
+          <Feedback action={action}/>
+        </Form>
+      </Panel>
+      <div className="map-column">
+        {catalog.isError?<Feed feed={catalog}>{()=>null}</Feed>:<MapPanel points={nodes} links={catalog.data?.links} active={selected?.legs} vehicles={live.data?.vehicles} focused={selected?'':origin}
+          choose={point=>change(choosing,point)}/>}
+      </div>
+    </div>
+    {routes!==null&&<Panel title="Alternativas de viaje" description="Los importes y las emisiones son estimaciones de laboratorio." className="wide-panel">
+      {results.length===0?<Empty title="No hay un recorrido con estas opciones">Cambia las paradas o permite otros modos de transporte.</Empty>:<div className="alternatives">
+        <div className="choices" aria-label="Alternativas calculadas">{results.map(route=><button type="button" className={'choice '+(selected?.quoteId===route.quoteId?'selected':'')} key={route.quoteId}
+          aria-pressed={selected?.quoteId===route.quoteId} onClick={()=>setSelected(route)}>
+          <span className="choice-main"><span><Clock3 size={17}/> <strong>{route.minutes} min</strong></span><span>{formatMoney(route.price)}</span><span>{route.co2} g CO₂</span></span>
+          <span className="choice-modes">{[...new Set(route.legs.map(l=>l.mode))].map(mode=><Mode key={mode} mode={mode}/>)}</span></button>)}</div>
+        {selected&&<div className="route-review"><h3>Detalle del itinerario</h3><ol className="timeline">{selected.legs.map(leg=><li key={leg.id}><Mode mode={leg.mode}/><strong>{name(leg.from)} <ChevronRight size={13}/> {name(leg.to)}</strong><small>{leg.minutes} min · {formatMoney(leg.price)} · {leg.co2} g CO₂</small></li>)}</ol>
+          <p className="small">Tarifa v{selected.fareVersion} · Cotización válida hasta {localTime(selected.expiresAt)}</p>
+          {actor&&!current.data?.current&&<label className="checkbox-line"><input checked={consent} onChange={e=>setConsent(e.target.checked)} type="checkbox"/> Permitir ubicación temporal durante el viaje</label>}
+          <Feedback action={startup}/>
+          {actor?current.data?.current?<NavLink className="button secondary" to="/app/viajes">Continuar viaje activo</NavLink>:<Confirm label="Confirmar inicio" title="Revisa tu viaje antes de iniciar" onConfirm={begin} disabled={startup.pending}>
+            <p>{selected.legs.length} tramos · {selected.minutes} minutos · {formatMoney(selected.price)} estimados.</p>
+            <p>Se reservarán hasta {formatMoney(selected.reservation)}. Al finalizar se cobrará el valor de los tramos utilizados y se liberará el excedente.</p>
+          </Confirm>:<NavLink to="/ingresar" className="button primary">Inicia sesión para viajar <ArrowRight size={16}/></NavLink>}
+        </div>}
+      </div>}
+    </Panel>}
+    <Panel className="wide-panel" title="Llegadas observadas" description="Registros confirmados por GPS de vehículos. La hora futura depende del servicio.">
+      <Feed feed={live}>{data=>data.arrivals.length?<div className="rows">{data.arrivals.slice(0,4).map(arrival=><Row key={arrival.serviceId+arrival.stopId}
+        title={name(arrival.stopId)} detail={<><Mode mode={arrival.mode}/> · {arrival.serviceId}</>}><span>{localTime(arrival.observedAt)}</span><span className="tag info">Observada</span></Row>)}</div>:
+      <Empty title="La red aún no registra llegadas">Los datos aparecerán al recibir observaciones del emulador GPS.</Empty>}</Feed>
+    </Panel>
+  </>;
+}
+
+export function TripsScreen() {
+  const feed=useFeed<Trips>(tripsPath,4000);
+  const catalog=useFeed<Catalog>('routing/catalog');
+  const action=useAction();
+  const [ticket,setTicket]=useState<{credential:string;point:string;channel:string;expiresAt:string}|null>(null);
+  const [showLocation,setShowLocation]=useState(false);
+  const [gpsStatus,setGpsStatus]=useState('');
+  const active=feed.data?.current;
+  useEffect(()=>{
+    if(!active?.locationAllowed||active.status!=='ACTIVE'||!showLocation||!navigator.geolocation) return;
+    const watch=navigator.geolocation.watchPosition(pos=>{
+      void api('routing/location',{tripId:active.id,version:active.version,position:{lat:pos.coords.latitude,lon:pos.coords.longitude}})
+        .then(()=>setGpsStatus('Posición temporal recibida.'),()=>setGpsStatus('La captura temporal no está disponible.'));
+    },()=>setGpsStatus('El navegador no concedió acceso a la ubicación.'),{maximumAge:5000,timeout:12000});
+    return()=>navigator.geolocation.clearWatch(watch);
+  },[active?.id,active?.version,active?.status,active?.locationAllowed,showLocation]);
+  const name=(id:string)=>catalog.data?.points.find(p=>p.id===id)?.name??id;
+  return <>
+    <PageHeader section="Ciudadanía" title="Mis viajes" description="Consulta tu recorrido, valida tramos y finaliza para liquidar el consumo."/>
+    <Feed feed={feed}>{data=><>
+      <Panel title="Viaje actual" className="wide-panel" action={data.current&&<Badge state={data.current.status}/>}>
+        {data.current?<div className="content-pad">
+          <div className="review-strip"><div><small>Estado financiero</small><Badge state={data.current.funds}/></div><div><small>Consumo registrado</small><strong>{formatMoney(data.current.actual)}</strong></div><div><small>Reserva inicial · tarifa v{data.current.fareVersion}</small><strong>{formatMoney(data.current.estimated)}</strong></div></div>
+          {data.current.status==='ACTIVE'&&<><ol className="timeline journey-timeline">
+            {data.current.option?.legs.map(leg=>{
+              const validation=data.current?.verified.find(item=>item.leg===leg.id);
+              return <li key={leg.id}><Mode mode={leg.mode}/><strong>{name(leg.from)} <ChevronRight size={14}/> {name(leg.to)}</strong>
+                {validation?<span className="tag success"><Check size={15}/> Validado {localTime(validation.at)}</span>:['bicycle','scooter'].includes(leg.mode)?
+                  <NavLink to="/app/movilidad" className="button secondary"><Bike size={16}/> Reservar unidad</NavLink>:<div className="actions">
+                  <button disabled={action.pending} className="button secondary" onClick={()=>void action.run('routing/validate',{tripId:data.current!.id,leg:leg.id},()=>action.setMessage('Tramo validado.'))}>Validar en app</button>
+                  {['QR','NFC'].map(channel=><button disabled={action.pending} key={channel} className="button quiet" onClick={()=>void action.run('routing/reader-ticket',{tripId:data.current!.id,leg:leg.id,channel},setTicket)}><ScanLine size={16}/> {channel}</button>)}
+                </div>}</li>;
+            })}
+          </ol>
+          {ticket&&<div className="callout info"><ScanLine/><div><strong>Credencial de lector {ticket.channel} · laboratorio</strong><p>Vence a las {localTime(ticket.expiresAt)} en {name(ticket.point)}.</p>
+            {ticket.channel==='QR'&&<QRCodeSVG value={ticket.credential} title="Código QR temporal de validación" size={132} marginSize={3}/>}<code className="breakable">{ticket.credential}</code>
+            <button className="text-button" onClick={()=>setTicket(null)}>Ocultar credencial</button></div></div>}
+          {data.current.locationAllowed&&<div className="actions"><button className="button secondary" onClick={()=>setShowLocation(true)}><LocateFixed size={17}/> Activar ubicación en este navegador</button>
+            <button className="button quiet" disabled={action.pending} onClick={()=>{setShowLocation(false);void action.run('routing/revoke-location',{tripId:data.current!.id},()=>{setGpsStatus('');action.setMessage('Ubicación revocada y depurada.');});}}>Revocar ubicación</button><span role="status">{gpsStatus}</span></div>}
+          <div className="actions end"><Confirm label="Finalizar viaje" title="Finalizar y liquidar el consumo" onConfirm={()=>{setTicket(null);setShowLocation(false);void action.run('routing/close',{tripId:data.current!.id},result=>action.setMessage(result.status==='CLOSED_PAYMENT_PENDING'?'Viaje cerrado. Pago en conciliación.':'Consulta el resultado en tu historial.'));}} disabled={action.pending||Boolean(data.current.sharedPermit)}>
+            <p>El importe registrado es {formatMoney(data.current.actual)}. Se detendrá la captura de ubicación al cerrar.</p></Confirm></div>
+          {data.current.sharedPermit&&<p className="small">Devuelve o cancela la unidad compartida antes de cerrar el viaje.</p>}</>}
+          <Feedback action={action}/>
+        </div>:<Empty title="No tienes un viaje activo"><NavLink className="text-button" to="/app/mapa">Calcular un recorrido</NavLink></Empty>}
+      </Panel>
+      <Panel className="wide-panel" title="Historial y recibos">{data.history.length?<div className="rows">{data.history.map(trip=><Row key={trip.id} title={formatMoney(trip.actual)}
+        detail={<>{dateTime(trip.closedAt??trip.startedAt)} · tarifa v{trip.fareVersion}</>}><Badge state={trip.status}/>
+        {trip.receipt&&<button className="button secondary" onClick={()=>download('urbanflow-recibo-'+trip.id,{referencia:trip.receipt,importe:trip.actual,moneda:'BOB',tarifa:trip.fareVersion,fecha:trip.closedAt,tramos:trip.verified.map(v=>({modo:v.mode,canal:v.channel,importe:v.price}))})}>Descargar recibo</button>}</Row>)}</div>:<Empty title="Tu historial está vacío">Los viajes cerrados y los recibos aparecerán aquí.</Empty>}</Panel>
+    </>}</Feed>
+  </>;
+}
+const incidentSchema=z.object({type:z.enum(['brake','wheel','battery','body','other']),detail:z.string().trim().min(8,'Describe el daño en al menos 8 caracteres.').max(300),unsafe:z.boolean()});
+export function DamageForm({vehicleId}:{vehicleId:string}) {
+  const action=useAction();
+  const [attempt,setAttempt]=useState(0);
+  const {register,handleSubmit,formState:{errors,isDirty},reset}=useForm<z.infer<typeof incidentSchema>>({resolver:zodResolver(incidentSchema),defaultValues:{type:'other',detail:'',unsafe:false},shouldFocusError:false});
+  return <Form onSubmit={handleSubmit(data=>void action.run('shared-mobility/damage',{vehicleId,...data},()=>{reset();action.setMessage('Incidencia registrada.');}),()=>setAttempt(n=>n+1))}>
+    <ErrorSummary errors={{'damage-detail':errors.detail?.message}} attempt={attempt}/>
+    <Field id="damage-type" label="Tipo de daño"><select id="damage-type" {...register('type')}><option value="brake">Frenos</option><option value="wheel">Ruedas</option><option value="battery">Batería</option><option value="body">Estructura</option><option value="other">Otro</option></select></Field>
+    <Field id="damage-detail" label="Descripción" help="Evita incluir datos personales. Máximo 300 caracteres." error={errors.detail?.message}><textarea id="damage-detail" maxLength={300} rows={3} {...register('detail')} aria-invalid={Boolean(errors.detail)} aria-describedby={errors.detail?'damage-detail-error':'damage-detail-help'}/></Field>
+    <label className="checkbox-line"><input type="checkbox" {...register('unsafe')}/> El daño impide el uso seguro</label>
+    <Feedback action={action}/><div className="actions">{isDirty&&<Confirm label="Descartar cambios" title="Descartar el reporte sin enviarlo" secondary onConfirm={()=>reset()}><p>Se perderá la descripción que ingresaste.</p></Confirm>}<button className="button primary" disabled={action.pending}>Registrar incidencia</button></div>
+  </Form>;
+}
+export function Mobility() {
+  const feed=useFeed<{vehicles:Shared[];reservations:Reservation[]}>('shared-mobility/fleet',3000);
+  const trips=useFeed<Trips>(tripsPath,4000);
+  const catalog=useFeed<Catalog>('routing/catalog');
+  const action=useAction();
+  const [station,setStation]=useState('');
+  const [mode,setMode]=useState('');
+  const [selected,setSelected]=useState<Shared|null>(null);
+  const active=trips.data?.current;
+  const names=(id?:string)=>catalog.data?.points.find(p=>p.id===id)?.name??id;
+  function device(r:Reservation,command:string) {void action.run<Reservation>('shared-mobility/use',{reservationId:r.id,action:command,station:command==='LOCK'?station:undefined},result=>{
+    if(result.state==='IN_USE'&&!result.fault) action.setMessage('Desbloqueo confirmado por el dispositivo de laboratorio.');
+    else if(result.state==='RETURNED') action.setMessage('Bloqueo y devolución confirmados. El tramo se acreditará al viaje.');
+    else if(result.state==='UNKNOWN') action.setMessage('El estado es incierto. Consulta el dispositivo antes de intentar otra maniobra.');
+    else if(result.fault) action.setMessage('El dispositivo rechazó la maniobra. Revisa la reserva.');
+  });}
+  return <>
+    <PageHeader section="Ciudadanía" title="Movilidad compartida" description="Consulta estaciones, reserva una unidad y verifica la devolución desde tu viaje."/>
+    <Feed feed={feed}>{data=><div className="split-grid">
+      <Panel title="Unidades de la red" description="La disponibilidad cambia al confirmar cada reserva.">
+        <div className="filter-bar"><Field id="scope-mode" label="Modo"><select id="scope-mode" value={mode} onChange={e=>setMode(e.target.value)}><option value="">Todos</option><option value="scooter">Scooter</option><option value="bicycle">Bicicleta</option></select></Field></div>
+        <div className="rows">{data.vehicles.filter(v=>!mode||v.mode===mode).map(vehicle=><Row key={vehicle.id} title={vehicle.name}
+          detail={<><Mode mode={vehicle.mode}/> · {vehicle.stationName} · {vehicle.battery}% batería</>}><Badge state={vehicle.state}/><button type="button" className="button secondary" onClick={()=>setSelected(vehicle)}>Ver unidad</button></Row>)}</div>
+      </Panel>
+      <Panel title={selected?.name??'Mi reserva'} description={selected?'Revisa los datos de la unidad y el tramo asociado.':'Estado confirmado por el servicio compartido.'}>
+        <div className="content-pad">
+          {selected&&<div className="review-strip"><div><small>Estación</small><strong>{selected.stationName}</strong></div><div><small>Proveedor</small><strong>{selected.organization}</strong></div></div>}
+          {selected&&active?.status==='ACTIVE'&&!active.sharedPermit&&<Confirm label="Confirmar reserva" title={'Reservar '+selected.name} onConfirm={()=>void action.run('shared-mobility/reserve',{vehicleId:selected.id,tripId:active.id})} disabled={action.pending||data.vehicles.find(v=>v.id===selected.id)?.state!=='AVAILABLE'}><p>La reserva dura hasta ocho minutos y debe coincidir con la estación y el modo de un tramo del viaje activo.</p>
+            <p>Tarifa del tramo {formatMoney(active.option?.legs.find(l=>l.mode===selected.mode&&l.from===selected.station)?.price??0)} si la unidad coincide con el itinerario.</p></Confirm>}
+          {!active&&<p><NavLink className="text-button" to="/app/mapa">Planifica e inicia un viaje con un tramo compartido.</NavLink></p>}
+          {data.reservations.filter(r=>['RESERVED','RESERVE_PENDING','IN_USE','UNKNOWN','LOCK_PENDING','UNLOCK_PENDING','RETURNED'].includes(r.state)).slice(0,5).map(r=><div className="reservation" key={r.id}>
+            <Row title={r.vehicleId} detail={<>Vigencia {localTime(r.expiresAt)} · Destino {names(r.destination)??'Pendiente'}</>}><Badge state={r.state}/></Row>
+            {r.state==='RESERVED'&&<div className="actions"><button className="button primary" disabled={action.pending} onClick={()=>device(r,'UNLOCK')}>Solicitar desbloqueo</button>
+              <Confirm label="Cancelar reserva" secondary title="Liberar la unidad reservada" disabled={action.pending} onConfirm={()=>void action.run('shared-mobility/cancel',{reservationId:r.id})}><p>La unidad volverá al inventario si está en condiciones de operar.</p></Confirm></div>}
+            {r.state==='IN_USE'&&<><Field id="return-station" label="Estación de devolución"><select id="return-station" value={station} onChange={e=>setStation(e.target.value)}><option value="">Selecciona estación</option>{catalog.data?.points.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+              <button className="button primary" disabled={action.pending||!station} onClick={()=>device(r,'LOCK')}>Solicitar bloqueo y devolver</button></>}
+            {['UNKNOWN','LOCK_PENDING','UNLOCK_PENDING'].includes(r.state)&&<button className="button secondary" disabled={action.pending} onClick={()=>device(r,'CHECK')}>Consultar estado del dispositivo</button>}
+            {['IN_USE','RETURNED'].includes(r.state)&&<details className="settings"><summary>Reportar daño</summary><div className="detail-body"><DamageForm vehicleId={r.vehicleId}/></div></details>}
+          </div>)}
+          {!selected&&data.reservations.length===0&&active&&<Empty title="Sin reservas activas">Selecciona una unidad que coincida con tu itinerario.</Empty>}
+          <Feedback action={action}/>
+        </div>
+      </Panel>
+    </div>}</Feed>
+  </>;
+}
+export function Wallet() {
+  const feed=useFeed<{available:number}>('payments/wallet',5000);
+  return <><PageHeader section="Ciudadanía" title="Pagos y recibos" description="Consulta tu saldo de laboratorio y el resultado de cada liquidación."/>
+    <div className="mini-stats"><Panel title="Saldo disponible"><div className="content-pad"><Feed feed={feed}>{data=><strong className="big-number"><WalletIcon/> {formatMoney(data.available)}</strong>}</Feed></div></Panel>
+    <Panel title="Canales de validación"><div className="content-pad"><p>App, QR y NFC usan el mismo viaje y el mismo saldo.</p><NavLink className="button secondary" to="/app/viajes">Ver recibos e historial</NavLink></div></Panel></div></>;
+}
+export function Profile({actor}:{actor:Actor}) {
+  return <><PageHeader section="Ciudadanía" title="Perfil y privacidad" description="Revisa tu cuenta y controla los permisos de tu viaje."/>
+    <div className="split-grid"><Panel title="Mi cuenta"><div className="rows"><Row title={actor.name} detail="Perfil de ciudadanía"><Badge state="enabled"/></Row></div></Panel>
+      <Panel title="Ubicación y avisos"><div className="content-pad"><p>La ubicación personal es opcional y solo se captura si la activas durante un viaje. Puedes revocarla desde el recorrido.</p><div className="actions"><NavLink className="button secondary" to="/app/viajes">Administrar ubicación</NavLink><NavLink className="button secondary" to="/avisos">Administrar avisos</NavLink></div></div></Panel></div></>;
+}
