@@ -151,18 +151,19 @@ export function Provider({actor}:{actor:Actor}) {
   const action=useAction();
   const [scope,setScope]=useState('');
   const [search,setSearch]=useState('');
+  const [kind,setKind]=useState('');
   const [selected,setSelected]=useState('');
-  return <><PageHeader section="Movilidad compartida" title="Mi flota" description="Gestiona disponibilidad, incidencias y mantenimiento de tu organización."><span className="lab-label">{actor.org}</span></PageHeader>
+  return <div className="fleet-page"><PageHeader section="Movilidad compartida" title="Mi flota" description="Gestiona disponibilidad, incidencias y mantenimiento de tu organización."><span className="lab-label">{actor.org}</span></PageHeader>
     <Feed feed={feed}>{data=>{
-      const current=data.vehicles.find(v=>v.id===selected);
-      const list=data.vehicles.filter(v=>(!scope||scope===v.state)&&(!search||v.name.toLowerCase().includes(search.toLowerCase())));
-      return <div className="split-grid"><Panel title="Inventario">
+      const current=data.vehicles.find(v=>v.id===selected)??data.vehicles[0];
+      const list=data.vehicles.filter(v=>(!scope||scope===v.state)&&(!kind||v.mode===kind)&&(!search||v.name.toLowerCase().includes(search.toLowerCase())));
+      return <><div className="fleet-stats">{[['','Unidades totales'],['AVAILABLE','Disponibles'],['RESERVED','Reservadas'],['IN_USE','En uso'],['MAINTENANCE','Mantenimiento'],['UNKNOWN','Estado desconocido']].map(([state,label])=><div key={label}><span className="icon-tile"><Bus/></span><div><strong>{data.vehicles.filter(v=>!state||v.state===state).length}</strong><p>{label}</p></div></div>)}</div><div className="split-grid fleet-workspace"><Panel title="Inventario">
         <div className="filter-bar"><Field id="fleet-search" label="Buscar unidad"><input id="fleet-search" value={search} onChange={e=>setSearch(e.target.value)}/></Field>
           <Field id="fleet-state" label="Estado"><select id="fleet-state" value={scope} onChange={e=>setScope(e.target.value)}><option value="">Todos</option>
             <option value="AVAILABLE">Disponible</option><option value="IN_USE">En uso</option><option value="MAINTENANCE">Mantenimiento</option></select></Field></div>
-        <DataTable label="Inventario de tu organización" rows={list} columns={[{accessorKey:'name',header:'Unidad'},
+        <div className="filter-bar"><Field id="fleet-kind" label="Tipo"><select id="fleet-kind" value={kind} onChange={e=>setKind(e.target.value)}><option value="">Todos los tipos</option><option value="scooter">Scooter</option><option value="bicycle">Bicicleta</option></select></Field><button className="button secondary" onClick={()=>{setSearch('');setScope('');setKind('');}}>Limpiar filtros</button></div><DataTable label="Inventario de tu organización" rows={list} columns={[{accessorKey:'name',header:'Unidad'},
           {id:'mode',header:'Modo',cell:({row})=><Mode mode={row.original.mode}/>},{id:'state',header:'Estado',cell:({row})=><Badge state={row.original.state}/>},
-          {id:'open',header:'Detalle',cell:({row})=><button className="text-button" onClick={()=>setSelected(row.original.id)}>Abrir unidad</button>}]} />
+          {accessorKey:'battery',header:'Batería (%)'},{accessorKey:'station',header:'Ubicación operativa'},{id:'open',header:'Detalle',cell:({row})=><button className="text-button" onClick={()=>setSelected(row.original.id)}>Abrir unidad</button>}]} />
       </Panel>
       <Panel title={current?.name??'Detalle de flota'} description={current?'Información y acciones de la unidad seleccionada.':'Abre una unidad para consultar su estado e incidencias.'}>
         {current?<div className="content-pad flow-stack"><div className="review-strip"><div><small>Batería</small><strong>{current.battery}%</strong></div><div><small>Estado operativo</small><Badge state={current.state}/></div></div>
@@ -177,8 +178,8 @@ export function Provider({actor}:{actor:Actor}) {
           <h3>Incidencias</h3>{data.incidents.filter(i=>i.vehicleId===current.id).map(i=><Row key={i.id} title={i.detail} detail={dateTime(i.at)}/>)}
           <h3>Operaciones de uso</h3>{data.usage.filter(u=>u.vehicleId===current.id).map(u=><Row key={u.id} title={dateTime(u.expiresAt)}><Badge state={u.state}/></Row>)}
         </div>:<Empty title="Sin unidad seleccionada"/>}
-      </Panel></div>;
-    }}</Feed></>;
+      </Panel></div></>;
+    }}</Feed></div>;
 }
 type Operation={tripId:string;state:string;reference?:string;updatedAt:string;amount:number;captured:number};
 export function Finance({format}:{format:(n:number)=>string}) {

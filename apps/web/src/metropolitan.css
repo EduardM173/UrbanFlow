@@ -225,3 +225,64 @@
 .traffic-grid>.panel .small { margin:0; }
 .traffic-page .control-stats { padding:12px; }
 .traffic-page .tag { white-space:normal; }
+/* Metropolitan screens 08–11 */
+.fleet-page,.municipal-page,.tariffs-page,.audit-page { display:grid; gap:16px; min-width:0; }
+.main-content:has(.fleet-page),.main-content:has(.municipal-page),.main-content:has(.tariffs-page),.main-content:has(.audit-page) { padding:20px; border-radius:18px 0 0; }
+.fleet-page .page-heading,.municipal-page .page-heading,.tariffs-page .page-heading,.audit-page .page-heading { margin:0; }
+.fleet-page .eyebrow,.municipal-page .eyebrow,.tariffs-page .eyebrow,.audit-page .eyebrow { display:none; }
+.fleet-page h1,.municipal-page h1,.tariffs-page h1,.audit-page h1 { font-size:27px; }
+.fleet-page .lead,.municipal-page .lead,.tariffs-page .lead,.audit-page .lead { font-size:14px; margin-top:4px; }
+.fleet-stats { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; }
+.fleet-stats>div { display:flex; align-items:center; gap:10px; border:1px solid var(--divider); border-radius:12px; background:#fff; padding:14px 10px; }
+.fleet-stats strong { font-size:26px; }
+.fleet-stats p { font-size:12px; }
+.fleet-workspace { grid-template-columns:minmax(0,1.6fr) minmax(320px,.95fr); align-items:start; }
+.fleet-workspace .filter-bar { display:flex; gap:12px; align-items:end; padding:14px; }
+.fleet-workspace .filter-bar .field { flex:1; min-width:0; }
+.fleet-workspace table td { padding-block:19px; }
+.fleet-page .panel,.municipal-page .panel,.tariffs-page .panel,.audit-page .panel { border-radius:13px; box-shadow:0 2px 5px #12234812; min-width:0; }
+.fleet-page .panel-heading,.municipal-page .panel-heading,.tariffs-page .panel-heading,.audit-page .panel-heading { padding:16px 18px; }
+.municipal-charts { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr); gap:14px; align-items:start; }
+.municipal-charts>.panel:nth-child(3) { grid-column:1/3; }
+.municipal-charts>.map-panel { grid-column:3; grid-row:1/3; }
+.municipal-charts .illustrated-map { --map-height:510px; }
+.municipal-page .metric-grid { margin:0; }
+.municipal-page .callout,.tariffs-page>.callout { margin:0; }
+.municipal-page .filter-fields,.audit-page .filter-fields { gap:12px; }
+.municipal-page .form,.audit-page .form { gap:12px; }
+.fare-workspace,.audit-workspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); align-items:start; gap:16px; }
+.fare-workspace>.panel { min-height:470px; }
+.fare-workspace .filter-bar { display:flex; gap:12px; padding:14px; }
+.fare-workspace .filter-bar .field { flex:1; }
+.fare-current { display:none; }
+#fare-editor { scroll-margin-top:20px; }
+.audit-summary { display:grid; grid-template-columns:repeat(3,1fr) 1.1fr; align-items:center; background:white; border:1px solid var(--divider); border-radius:12px; padding:18px; gap:16px; }
+.audit-summary>div { display:flex; align-items:center; gap:12px; border-right:1px solid var(--divider); }
+.audit-summary strong { font-size:27px; color:#123b82; }
+.audit-summary span,.audit-summary p { font-size:13px; }
+.audit-summary p { background:#e1edff; border-radius:9px; padding:10px; }
+.audit-workspace>.wide-panel { margin:0; }
+.audit-workspace pre { max-height:180px; overflow:auto; background:#f0f5fb; border-radius:10px; font-size:12px; }
+.audit-workspace table td { padding-block:17px; }
+.audit-workspace .table-scroll { max-height:600px; overflow:auto; }
+@media(max-width:1150px) { .fleet-stats { grid-template-columns:repeat(3,1fr); }.fleet-workspace,.fare-workspace,.audit-workspace { grid-template-columns:1fr; }.municipal-charts { grid-template-columns:1fr 1fr; }.municipal-charts>.map-panel { grid-column:2; grid-row:2; }.municipal-charts>.panel:nth-child(3) { grid-column:1; }.audit-summary { grid-template-columns:1fr 1fr; } }
+@media(max-width:767px) { .fleet-stats { grid-template-columns:1fr 1fr; }.municipal-charts { grid-template-columns:1fr; }.municipal-charts>.map-panel,.municipal-charts>.panel:nth-child(3) { grid-column:1; grid-row:auto; }.fleet-workspace .filter-bar,.fare-workspace .filter-bar { flex-wrap:wrap; }.audit-summary { grid-template-columns:1fr; }.audit-summary>div { border:0; }.main-content:has(.fleet-page),.main-content:has(.municipal-page),.main-content:has(.tariffs-page),.main-content:has(.audit-page) { padding:14px; } }
+/* Compact filter toolbars matching the municipal reference layouts. */
+.municipal-page>.panel:has(#kpi-from)>.panel-heading,.audit-page>.panel:has(#audit-from)>.panel-heading { display:none; }
+.municipal-page>.panel:has(#kpi-from)>.content-pad,.audit-page>.panel:has(#audit-from)>.content-pad { padding:14px 18px; }
+.municipal-page .form:has(#kpi-from) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:14px; }
+.municipal-page .form:has(#kpi-from)>.filter-fields { grid-template-columns:repeat(4,minmax(100px,1fr)); }
+.municipal-page .form:has(#kpi-from)>.actions { max-width:270px; gap:8px; }
+.municipal-page .metric-grid .metric { padding:16px; }
+.audit-page .form:has(#audit-from) { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(170px,.7fr) auto; align-items:end; gap:14px; }
+.audit-page .form:has(#audit-from)>.filter-fields { grid-template-columns:repeat(3,minmax(100px,1fr)); }
+.audit-page .form:has(#audit-from)>.settings { margin:0; }
+.audit-page .form:has(#audit-from)>.settings[open] { grid-column:1/-1; order:3; }
+.audit-page .form:has(#audit-from)>.actions { gap:8px; }
+.audit-page>.callout { margin:0; padding:10px 15px; }
+.fleet-workspace>.panel:first-child>.filter-bar { display:inline-flex; width:50%; vertical-align:bottom; }
+.fleet-workspace>.panel:first-child>.filter-bar .field { width:100%; }
+.tariffs-page .fare-workspace .data-row { padding-block:9px; }
+.tariffs-page .fare-workspace h3 { font-size:15px; margin-top:12px; }
+@media(max-width:1200px) { .municipal-page .form:has(#kpi-from),.audit-page .form:has(#audit-from) { grid-template-columns:1fr; }.municipal-page .form:has(#kpi-from)>.actions { max-width:none; }.fleet-workspace>.panel:first-child>.filter-bar { display:flex; width:100%; } }
+@media(max-width:767px) { .municipal-page .form:has(#kpi-from)>.filter-fields,.audit-page .form:has(#audit-from)>.filter-fields { grid-template-columns:1fr 1fr; } }

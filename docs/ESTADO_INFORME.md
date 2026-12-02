@@ -46,3 +46,12 @@ El punto de entrada de carga confirma una escritura e idempotencia por observaci
 - Tráfico: indicadores calculados desde API, mapa operativo, filtro de modo, prioridad semafórica con detalle/cancelación, pronósticos y decisiones de desvío.
 - Se conserva BOB y el mapa esquemático local. Los valores y estados de las imágenes de referencia no se fabrican en las pantallas.
 - Verificación: build TypeScript/Vite aprobado; `tests/metropolitan_screens.py` aprobado para ciudadanía, conductor y tráfico a 1600/768/360 px, sin desbordamiento horizontal ni errores visibles. Capturas `04-billetera.png` a `07-trafico.png` en esta carpeta de evidencias.
+
+## Pantallas Metropolitan 08–11 (2026-12-01)
+
+- Flota: indicadores derivados del inventario de la organización; búsqueda, tipo, estado y limpieza de filtros; tabla con batería/ubicación y detalle de unidad. Conserva reporte de daños, mantenimiento y operaciones de reserva/uso existentes.
+- Municipal: filtros compactos, indicadores de laboratorio, curva temporal, barras por corredor, mapa esquemático y pronósticos a 30 minutos desde prediction/forecasts con fecha de cálculo visible. Comparación histórica y exportación conservadas. La ocupación se expresa en personas porque esa es la unidad del servicio actual.
+- Tarifas: catálogo seleccionable de versiones, búsqueda/estado, detalle de reglas y descuento, creación de versión desde valores existentes y formulario con vista previa, borrador y publicación. Los viajes activos mantienen su versión.
+- Auditoría: barra de filtros, resumen de registros/integridad, tabla junto al detalle de evidencia, cadena causal, verificación/conciliación y exportación con confirmación.
+- Validación: build TypeScript/Vite aprobado; tests/metropolitan_admin_screens.py aprobado para proveedor, autoridad y auditor a 1600/768/360 px. Prueba filtros de flota, generación de exportaciones de indicadores/evidencia en memoria y verificación regulatoria; sin errores visibles ni desbordamiento horizontal. Las exportaciones no crean archivos de descarga durante la prueba.
+- Capturas: docs/evidencias/08-flota.png, 09-dashboard.png, 10-tarifas.png y 11-auditoria.png. Los importes BOB y los registros corresponden al laboratorio, no a las cifras ilustrativas de las referencias.
