@@ -1,0 +1,6 @@
+{"id":"AC-15","correlation":"load-ff3215c2-8d76-4ef3-9090-8e38a4926591","count":600,"requestedRate":50001,"workers":2,"accepted":600,"projected":600,"errors":0,"stale":0,"pipelineLag":0,"durationIngressS":3.7338344549999998,"durationPipelineS":4.104356543,"throughputIngress":160.69271608882832,"throughputPipeline":146.18613020433202,"httpP50Ms":11.533740999999964,"httpP95Ms":17.393201999999746,"pipelineP95Ms":290,"cpuCores":20,"totalMemoryBytes":8126312448,"goalReached":false}
+CONTAINER ID   NAME                                     CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O         PIDS
+4510f87c8ecb   urbanflow-acceptance-audit-analytics-1   5.05%     103.4MiB / 7.568GiB   1.33%     1.18MB / 1.02MB   0B / 0B           32
+f25ce6355ea4   urbanflow-acceptance-broker-1            10.31%    123.6MiB / 7.568GiB   1.60%     689kB / 3.34MB    14.6MB / 2.12MB   4
+55bc500f7303   urbanflow-acceptance-telemetry-1         10.61%    85.11MiB / 7.568GiB   1.10%     2.46MB / 2.9MB    0B / 0B           11
+da91c636a034   urbanflow-acceptance-web-1               3.41%     100.1MiB / 7.568GiB   1.29%     1.59MB / 632kB    20.5kB / 2.28MB   11

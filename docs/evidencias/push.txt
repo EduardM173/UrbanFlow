@@ -1,0 +1,1 @@
+{"result": "passed", "delivery": "SENT_TO_PROVIDER", "browser_notification_observed": false}

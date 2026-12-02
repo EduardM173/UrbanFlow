@@ -129,6 +129,9 @@ export function TripsScreen() {
       <Panel title="Viaje actual" className="wide-panel" action={data.current&&<Badge state={data.current.status}/>}>
         {data.current?<div className="content-pad">
           <div className="review-strip"><div><small>Estado financiero</small><Badge state={data.current.funds}/></div><div><small>Consumo registrado</small><strong>{formatMoney(data.current.actual)}</strong></div><div><small>Reserva inicial · tarifa v{data.current.fareVersion}</small><strong>{formatMoney(data.current.estimated)}</strong></div></div>
+          {data.current.status==='PENDING_PAYMENT'&&<Confirm label="Cancelar inicio" secondary title="Cancelar el viaje pendiente" disabled={action.pending}
+            onConfirm={()=>void action.run('routing/close',{tripId:data.current!.id},()=>action.setMessage('Consulta la liberación de fondos en el historial.'))}>
+            <p>El viaje no se activará y la entidad verificará si hay fondos que liberar.</p></Confirm>}
           {data.current.status==='ACTIVE'&&<><ol className="timeline journey-timeline">
             {data.current.option?.legs.map(leg=>{
               const validation=data.current?.verified.find(item=>item.leg===leg.id);

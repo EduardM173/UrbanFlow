@@ -55,7 +55,6 @@ function useRealtime(actor?:Actor) {
 function Shell({actor,children}:{actor?:Actor;children:ReactNode}) {
   const {connected,online}=useRealtime(actor);
   const location=useLocation();
-  const navigate=useNavigate();
   const client=useQueryClient();
   const [expanded,setExpanded]=useState(false);
   const [account,setAccount]=useState(false);
@@ -69,7 +68,7 @@ function Shell({actor,children}:{actor?:Actor;children:ReactNode}) {
     try {
       await api('session/logout',{});
       client.clear();
-      navigate('/ingresar',{replace:true});
+      window.location.replace('/ingresar');
     } catch {toast.error('No se pudo confirmar el cierre de sesión. Intenta de nuevo.');}
     finally {setLogging(false);}
   }

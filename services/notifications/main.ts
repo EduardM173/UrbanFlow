@@ -72,6 +72,13 @@ await runBus('notifications',db,{
       if((await tx.get<Active>('segments',tripId))?.active!==false) await create(tx,event,event.payload.recipient,'Reserva liberada','El vehículo compartido ya no está reservado para este viaje.',tripId);
     }
   },
+  SharedVehicleDamageReported:async(tx,event)=>{
+    const {recipient,tripId,unsafe}=event.payload;
+    if(unsafe!==true||typeof recipient!=='string'||typeof tripId!=='string') return;
+    await tx.lock('segment:'+tripId);
+    if((await tx.get<Active>('segments',tripId))?.active===false) return;
+    await create(tx,event,recipient,'Incidencia en tu unidad','El proveedor señaló un daño que afecta el uso. Detente en un lugar seguro y consulta la devolución desde tu reserva.',tripId);
+  },
 });
 let sending=false;
 if(enabled) setInterval(async()=>{

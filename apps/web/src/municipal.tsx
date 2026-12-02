@@ -18,6 +18,7 @@ function period(from:string,to:string) {
 function query(input:Record<string,string>) {return '?'+new URLSearchParams(Object.entries(input).filter(([,v])=>v)).toString();}
 const number=(value:number|null,max=1)=>value===null?'Sin datos':new Intl.NumberFormat('es-BO',{maximumFractionDigits:max}).format(value);
 type Indicator={asOf:string;flow:number|null;punctuality:number|null;avoidedKg:number|null;occupancy:number|null;
+  range:{from:string;to:string};trend:{start:string;flow:number;positions:number;occupancy:number|null}[];granularity:'hour'|'day';
   coverage:{arrivals:number;positions:number;occupancy:number};series:{corridor:string;mode:string;flow:number;arrivals:number;occ:number|null}[];
   method:{toleranceSeconds:number;flow:string;emissions:string;occupancy:string}};
 const indicatorFilter=z.object({from:z.string(),to:z.string(),mode:z.string(),corridor:z.string()})
@@ -27,7 +28,12 @@ export function Indicators() {
   const [exporting,setExporting]=useState(false);
   const [error,setError]=useState('');
   const [attempt,setAttempt]=useState(0);
+  const [compare,setCompare]=useState(false);
   const feed=useFeed<Indicator>('audit-analytics/indicators'+query(filters),6500);
+  const range=feed.data?.range;
+  const end=range?Math.floor(Date.parse(range.from)/60000)*60000:0;
+  const comparison={...filters,from:new Date(range?end-(Date.parse(range.to)-end):0).toISOString(),to:new Date(end).toISOString()};
+  const previous=useFeed<Indicator>('audit-analytics/indicators'+query(comparison),undefined,compare&&Boolean(range));
   const {register,handleSubmit,formState:{errors},reset}=useForm<z.infer<typeof indicatorFilter>>({resolver:zodResolver(indicatorFilter),
     defaultValues:{from:'',to:'',mode:'',corridor:''},shouldFocusError:false});
   async function exportReport() {
@@ -48,7 +54,8 @@ export function Indicators() {
             {['centro','este','norte','ribera','sur','oeste'].map(v=><option key={v} value={v}>{v[0].toUpperCase()+v.slice(1)}</option>)}</select></Field>
           <Field id="kpi-mode" label="Modo"><select id="kpi-mode" {...register('mode')}><option value="">Todos</option>
             {Object.entries(modeNames).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></Field></div>
-        <div className="actions"><button className="button primary">Aplicar filtros</button><button type="button" className="button quiet" onClick={()=>{reset();setFilters({});}}>Limpiar</button></div>
+        <div className="actions"><button className="button primary">Aplicar filtros</button><button type="button" className="button quiet" onClick={()=>{reset();setFilters({});}}>Limpiar</button>
+          <label className="checkbox-line"><input type="checkbox" checked={compare} onChange={e=>setCompare(e.target.checked)}/> Comparar con el período anterior</label></div>
       </Form>{error&&<p role="alert" className="field-error">{error}</p>}</div>
     </Panel>
     <Feed feed={feed}>{data=><>
@@ -68,6 +75,21 @@ export function Indicators() {
           {id:'mode',header:'Modo',cell:({row})=>modeNames[row.original.mode]},{accessorKey:'flow',header:'Pasos'},
           {id:'occ',header:'Ocupación',cell:({row})=>number(row.original.occ)}]}/>
       </Panel></div>
+      <Panel className="wide-panel" title="Serie temporal de la red" description={data.granularity==='hour'?'Agrupación por hora':'Agrupación por día'}>
+        <DataTable label="Serie histórica de observaciones" rows={data.trend??[]} columns={[
+          {id:'time',header:'Inicio del intervalo',cell:({row})=>dateTime(row.original.start)},
+          {accessorKey:'positions',header:'Posiciones'}, {accessorKey:'flow',header:'Pasos'},
+          {id:'occ',header:'Ocupación media',cell:({row})=>number(row.original.occupancy)},
+        ]}/>
+      </Panel>
+      {compare&&<Panel className="wide-panel" title="Comparación con el período anterior" description="Con los mismos corredores y modos, en un intervalo de igual duración.">
+        <div className="content-pad"><Feed feed={previous}>{prior=><div className="summary-grid">
+          <div><small>Período de referencia</small><strong>{dateTime(prior.range.from)} – {dateTime(prior.range.to)}</strong></div>
+          <div><small>Pasos, actual / anterior</small><strong>{number(data.flow,0)} / {number(prior.flow,0)}</strong></div>
+          <div><small>Puntualidad %, actual / anterior</small><strong>{number(data.punctuality)} / {number(prior.punctuality)}</strong></div>
+          <div><small>Ocupación, actual / anterior</small><strong>{number(data.occupancy)} / {number(prior.occupancy)}</strong></div>
+        </div>}</Feed></div>
+      </Panel>}
     </>}</Feed>
   </>;
 }

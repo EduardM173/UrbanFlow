@@ -1,0 +1,6 @@
+{"vehicle":"bus-18","observedAt":"2026-12-02T00:00:02.299Z","arrival":false,"accepted":true,"source":"GPS sintético externo"}
+{"vehicle":"metro-2","observedAt":"2026-12-02T00:00:02.373Z","arrival":false,"accepted":true,"source":"GPS sintético externo"}
+{"vehicle":"bus-18","observedAt":"2026-12-02T00:00:05.384Z","arrival":true,"accepted":true,"source":"GPS sintético externo"}
+{"vehicle":"metro-2","observedAt":"2026-12-02T00:00:05.414Z","arrival":false,"accepted":true,"source":"GPS sintético externo"}
+{"vehicle":"bus-18","observedAt":"2026-12-02T00:00:08.435Z","arrival":true,"accepted":true,"source":"GPS sintético externo"}
+{"vehicle":"metro-2","observedAt":"2026-12-02T00:00:08.464Z","arrival":true,"accepted":true,"source":"GPS sintético externo"}

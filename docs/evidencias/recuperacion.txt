@@ -1,0 +1,2 @@
+{"test":"outbox-durable-with-broker-stopped","ref":"0cf4ffe2-8092-4913-ad3d-48a663a4d3a9","latest":true}
+{"id":"AC-14/16","ref":"0cf4ffe2-8092-4913-ad3d-48a663a4d3a9","projectionRecovered":"f393c5e0-9984-4345-a33c-fdc2df9a2181","duplicateProjectionCount":1,"negativeDecision":"NO_ALTERNATIVE","auditIntegrity":true}

@@ -106,10 +106,14 @@ async function kpis(data:z.infer<typeof filter>) {
   const arrivals=sum('arrivals');
   const occupied=sum('occupancy_samples');
   const emissions=result.map(row=>row.co2).filter((v):v is number=>v!==null);
+  const granularity=Date.parse(range.to)-Date.parse(range.from)>14*86400000?'day':'hour';
+  const trend=await db.sql.query<{start:Date;flow:number;positions:number;occupancy:number|null}>(
+    "SELECT date_trunc($1,seen_at) AS start,count(*) FILTER(WHERE kind='ARRIVAL')::int AS flow,count(*) FILTER(WHERE kind='POSITION')::int AS positions,avg((data->>'occupancy')::double precision) AS occupancy FROM operational_fact WHERE seen_at>=$2::timestamptz AND seen_at<$3::timestamptz AND ($4::text IS NULL OR corridor=$4) AND ($5::text IS NULL OR mode=$5) GROUP BY start ORDER BY start LIMIT 1500",
+    [granularity,range.from,range.to,data.corridor??null,data.mode??null]);
   return {asOf:iso(),range,flow:result.length?sum('flow'):null,punctuality:arrivals?sum('on_time')*100/arrivals:null,
     avoidedKg:emissions.length?emissions.reduce((a,b)=>a+b,0)/1000:null,
     occupancy:occupied?result.reduce((a,r)=>a+(r.occ??0)*r.occupancy_samples,0)/occupied:null,
-    coverage:{arrivals,positions:sum('positions'),occupancy:occupied},series:result,method:{toleranceSeconds:180,flow:'Pasos observados por servicio y parada',emissions:'Estimación de laboratorio frente a auto, 170 g/persona-km',occupancy:'Personas por observación con conteo disponible'}};
+    coverage:{arrivals,positions:sum('positions'),occupancy:occupied},series:result,trend,granularity,method:{toleranceSeconds:180,flow:'Pasos observados por servicio y parada',emissions:'Estimación de laboratorio frente a auto, 170 g/persona-km',occupancy:'Personas por observación con conteo disponible'}};
 }
 function laplace() {
   const u=(randomInt(1,2**32)-0.5)/2**32-0.5;

@@ -18,7 +18,8 @@ export function Field({id,label,help,error,children,wide=false}:{id:string;label
 export function ErrorSummary({errors,attempt}:{errors:Record<string,string|undefined>;attempt:number}) {
   const ref=useRef<HTMLDivElement>(null);
   const values=Object.entries(errors).filter(([,message])=>message);
-  useLayoutEffect(()=>{if(attempt>0) ref.current?.focus();},[attempt]);
+  const invalid=values.length>0;
+  useLayoutEffect(()=>{if(attempt>0&&invalid) ref.current?.focus();},[attempt,invalid]);
   if(!values.length) return null;
   return <div className="callout danger" ref={ref} tabIndex={-1} role="alert"><AlertCircle/><div><strong>Revisa los campos marcados</strong>
     <ul>{values.map(([id,message])=><li key={id}><a href={'#'+id}>{message}</a></li>)}</ul></div></div>;

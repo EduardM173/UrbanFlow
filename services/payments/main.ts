@@ -171,6 +171,34 @@ await makeService('payments',[
     const payment=await db.get<Payment>('payments',data.tripId);
     return payment??{state:'MISSING'};
   }),
+  endpoint('POST','/cancel-authorization','internal',z.strictObject({tripId:id,owner:id,fareVersion:z.number().int().positive()}),async data=>{
+    const p=await db.transaction(async tx=>{
+      await tx.lock('payment:'+data.tripId);
+      const prior=await tx.get<Payment>('payments',data.tripId);
+      if(prior?.state==='RECONCILIATION'||prior?.state==='RELEASED') return prior;
+      if(prior?.state==='SETTLED') reject(409,'ALREADY_SETTLED','La operación ya fue liquidada.');
+      if(!prior||prior.state==='DECLINED') {
+        const item:Payment={...data,currency:'BOB',amount:0,captured:0,state:'RELEASED',updatedAt:iso()};
+        await tx.put('payments',data.tripId,item);
+        await ledger(tx,item,'CANCELLED_WITHOUT_HOLD',0);
+        await tx.emit('PaymentSettled',item.tripId,{tripId:item.tripId,amount:0,currency:'BOB',state:item.state,fareVersion:item.fareVersion});
+        return item;
+      }
+      const pending={...prior,state:'RECONCILIATION',captured:0,updatedAt:iso()};
+      await tx.put('payments',data.tripId,pending);
+      await ledger(tx,pending,'CANCELLATION_REQUESTED',0);
+      return pending;
+    });
+    if(p.state!=='RECONCILIATION') return p;
+    const ref='settle-'+p.tripId;
+    const result=await proof(ref,0,'RELEASE');
+    if(!confirm(result,ref,0)) return p;
+    return db.transaction(async tx=>{
+      await tx.lock('payment:'+p.tripId);
+      const item=ensure(await tx.get<Payment>('payments',p.tripId));
+      return item.state==='RECONCILIATION'?complete(tx,item,0,result!):item;
+    });
+  }),
   endpoint('GET','/wallet',['citizen'],undefined,async(_,ctx)=>await db.get<Wallet>('wallets',role(ctx).id)??{owner:role(ctx).id,available:10000}),
   endpoint('GET','/operations',['finance'],undefined,async()=> (await db.list<Payment>('payments')).map(({owner,...payment})=>payment)),
   endpoint('POST','/financial-callback','finance-hook',z.strictObject({tripId:id,ref:id,amount:money,currency:z.literal('BOB'),result:z.literal('CONFIRMED'),reference:id}),async data=>{

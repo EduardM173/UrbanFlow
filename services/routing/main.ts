@@ -13,7 +13,7 @@ type ServiceRun={id:string;vehicleId:string;mode:string;driverId:string;state:'S
 type Quote=RouteOption & {quoteId:string;fare:Fare;expiresAt:string;departureAt:string;criteria:string;reservation:number};
 type Trip={id:string;owner:string;status:string;fareVersion:number;currency:'BOB';locationAllowed:boolean;version:number;
   option?:Quote; verified:{leg:string;mode:string;channel:string;price:number;at:string}[];startedAt:string;closedAt?:string;
-  estimated:number;actual:number;funds:string;receipt?:string;sharedPermit?:string;startKey:string;scenario?:'normal'|'uncertain'};
+  estimated:number;actual:number;funds:string;receipt?:string;sharedPermit?:string;startKey:string;scenario?:'normal'|'uncertain';pendingCancel?:boolean};
 type AlertCommand={decisionId:string;corridor:string;detectedAt:string;cause:string;modelVersion:string;correlationId:string;eventId:string};
 const byTrip=z.strictObject({tripId:id});
 const publicPlan=z.strictObject({origin:id,destination:id,criteria:z.enum(['fastest','cheapest','cleanest']),departureAt:instant.optional(),modes:z.array(z.enum(modes)).min(1).max(6).optional()});
@@ -60,7 +60,8 @@ async function settle(trip:Trip) {
   let state='RECONCILIATION';
   let reference:string|undefined;
   try {
-    const outcome=await call('payments','/settle',{tripId:trip.id,amount:trip.actual,scenario:trip.scenario});
+    const outcome=trip.pendingCancel?await call('payments','/cancel-authorization',{tripId:trip.id,owner:trip.owner,fareVersion:trip.fareVersion})
+      :await call('payments','/settle',{tripId:trip.id,amount:trip.actual,scenario:trip.scenario});
     state=outcome.state;
     reference=outcome.reference;
   } catch { /* The reconciliation projection preserves uncertainty. */ }
@@ -113,7 +114,7 @@ await runBus('routing',db,{
   PaymentSettled:async(tx,event)=>{
     await tx.lock('trip:'+event.key);
     const trip=await tx.get<Trip>('trips',event.key);
-    if(trip&&typeof event.payload.state==='string') await finishFunds(tx,trip,event.payload.state,String(event.payload.reference));
+    if(trip&&typeof event.payload.state==='string') await finishFunds(tx,trip,event.payload.state,typeof event.payload.reference==='string'?event.payload.reference:undefined);
   },
   ReservationExpired:async(tx,event)=>{
     const {tripId,permit}=event.payload;
@@ -143,7 +144,7 @@ setInterval(async()=>{
     for(const {value:trip} of items) {
       if(Date.now()-sec(trip.closedAt??trip.startedAt)<8000) continue;
       if(trip.status==='PENDING_PAYMENT') await authorize(trip);
-      else if(trip.status==='CLOSING') await settle(trip);
+      else if(trip.status==='CLOSING'||trip.pendingCancel) await settle(trip);
       else {
         const latest=await call('payments','/payment-status',{tripId:trip.id});
         if(['SETTLED','RELEASED'].includes(latest.state)) await db.transaction(async tx=>{
@@ -269,10 +270,9 @@ await makeService('routing',[
       await tx.lock('citizen:'+role(ctx).id);
       await tx.lock('trip:'+data.tripId);
       const item=own(await findTrip(tx,data.tripId),ctx);
-      if(item.status==='PENDING_PAYMENT') reject(409,'PAYMENT_PENDING','La reserva aún se está verificando.');
-      if(item.status!=='ACTIVE') return item;
+      if(!['ACTIVE','PENDING_PAYMENT'].includes(item.status)) return item;
       if(item.sharedPermit) reject(409,'SHARED_OPEN','Devuelve o cancela el vehículo compartido antes de finalizar.');
-      const next:Trip={...item,status:'CLOSING',option:undefined,closedAt:iso(),locationAllowed:false,version:item.version+1,
+      const next:Trip={...item,status:'CLOSING',option:undefined,closedAt:iso(),locationAllowed:false,version:item.version+1,pendingCancel:item.status==='PENDING_PAYMENT',
         verified:item.verified.map(item=>({...item,leg:'tramo-'+(item.mode)}))};
       await tx.put('trips',item.id,next);
       await tx.remove('current',item.owner);

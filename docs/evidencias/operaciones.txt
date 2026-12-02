@@ -1,0 +1,2 @@
+{"id":"AC-10-series","buckets":1,"comparisonEnd":"2026-11-30T23:59:16.676Z","currentStart":"2026-11-30T23:59:16.676Z"}
+{"id":"AC-06-damage-active","notice":"SharedVehicleDamageReported","deviceRemainedUnlockedUntilReturn":true,"repair":"AVAILABLE","closedIncident":true}

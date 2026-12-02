@@ -15,6 +15,7 @@ type DeviceResult={ref:string;device:string;result:string;locked:boolean};
 const fleet:Vehicle[]=[
   {id:'SC-314',name:'Scooter 314',mode:'scooter',org:'velo-ciudad',station:'plaza',battery:92,state:'AVAILABLE'},
   {id:'SC-327',name:'Scooter 327',mode:'scooter',org:'velo-ciudad',station:'plaza',battery:68,state:'AVAILABLE'},
+  {id:'SC-341',name:'Scooter 341',mode:'scooter',org:'velo-ciudad',station:'plaza',battery:84,state:'AVAILABLE'},
   {id:'BC-208',name:'Bicicleta 208',mode:'bicycle',org:'bici-sierra',station:'central',battery:100,state:'AVAILABLE'},
 ];
 const vehicle=(tx:StoreView,id:string)=>tx.get<Vehicle>('vehicles',id).then(v=>ensure(v,'Vehículo no disponible.'));
@@ -202,11 +203,12 @@ await makeService('shared-mobility',[
     if(prior) return prior;
     const issue={...data,id:issueId,at:iso(),actor:a.role,open:true};
     await tx.put('damage',issueId,issue);
+    const affected=v.reservation&&data.unsafe&&['IN_USE','LOCK_PENDING','UNKNOWN'].includes(v.state)?await reservation(tx,v.reservation):null;
     if(data.unsafe) {
       if(v.reservation&&['RESERVED','RESERVE_PENDING'].includes(v.state)) await cleanup(tx,{...v,damage:true},await reservation(tx,v.reservation),'CANCELLED_DAMAGE');
       else await tx.put('vehicles',v.id,{...v,damage:true,state:v.state==='AVAILABLE'?'MAINTENANCE':v.state});
     }
-    await tx.emit('SharedVehicleDamageReported',v.id,{entityId:v.id,type:data.type,unsafe:data.unsafe,result:'REPORTED'});
+    await tx.emit('SharedVehicleDamageReported',v.id,{entityId:v.id,type:data.type,unsafe:data.unsafe,result:'REPORTED',recipient:affected?.owner??null,tripId:affected?.tripId??null});
     return issue;
   })),
   endpoint('POST','/maintenance',provider,z.strictObject({vehicleId:id,action:z.enum(['repair','retire','recover']),reason:z.string().trim().min(8).max(250)}),async(data,ctx)=>db.transaction(async tx=>{
@@ -222,6 +224,10 @@ await makeService('shared-mobility',[
       if(!hardware.locked||hardware.result!=='CONFIRMED') reject(409,'DEVICE_STATE','Confirma el bloqueo del dispositivo antes de habilitarlo.');
     }
     const next={...v,state:target,damage:target!=='AVAILABLE'};
+    if(target==='AVAILABLE') {
+      const damage=await tx.sql.query<{id:string;value:Record<string,unknown>}>("SELECT id,value FROM records WHERE collection='damage' AND value->>'vehicleId'=$1 AND value->>'open'='true'",[v.id]);
+      for(const issue of damage) await tx.put('damage',issue.id,{...issue.value,open:false,resolvedAt:iso(),resolvedBy:role(ctx).id});
+    }
     await tx.put('vehicles',v.id,next);
     await tx.emit('SharedVehicleStatusChanged',v.id,{entityId:v.id,before:v.state,after:target,reason:data.reason,actorId:role(ctx).id});
     return next;

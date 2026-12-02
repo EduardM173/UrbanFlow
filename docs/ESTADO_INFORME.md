@@ -1,0 +1,35 @@
+# Estado para el informe
+
+**1 de diciembre de 2026, hora de Bolivia** · [Repositorio UrbanFlow](https://github.com/EduardM173/UrbanFlow)
+
+Se comprobó el arranque con volúmenes nuevos. Los procesos son Gateway, identidad, rutas, telemetría, pagos, tráfico, movilidad compartida, predicción, notificaciones y auditoría/analítica. La web usa React 19, Vite 7, Socket.IO y Metropolitan. El backend usa Node 24.12.0, NestJS 11.1.11 con Express y Prisma 6.19.0. Los motores son PostgreSQL 16.11, TimescaleDB 2.23.1 sobre PostgreSQL 16, Neo4j 5.26.18 y Redpanda 26.3.1. El gateway se publica por el puerto local 4173 y los motores permanecen en la red de Compose.
+
+CHUNO se ubicó en el directorio vecino «1er Hackaton». Se aplicó el patrón de servicios empaquetados con Compose, con código, contratos y cuentas propios. NestJS con Express y Metropolitan sustituyen las hipótesis iniciales de stack y estilo. La llegada observada se registra con GPS y geocerca. La ETA posterior se identifica como estimación.
+
+## Evidencia de laboratorio
+
+| Hito | Resultado observado | Evidencia |
+|---|---|---|
+| MVP 1 | Cinco alternativas en la consulta de aceptación. La combinación bus, metro, scooter y caminata tomó 29 minutos estimados y 137 g CO₂. GPS de bus y metro deduplicado. El recibo consolidó QR, NFC, app y dispositivo por Bs 8,00, con cargo único. | [Aceptación](evidencias/aceptacion.txt) |
+| MVP 2 | Umbral estricto de 300 s. Orden y respuesta de laboratorio de 128 y 136 bytes, timeout registrado. Una reserva ganó la carrera; el candado pasó por estado incierto, se reconcilió y confirmó la devolución. Una incidencia dejó la unidad en mantenimiento. | [Aceptación](evidencias/aceptacion.txt) |
+| MVP 3 | Regresión reg-v1-6c2d4aac9afb sobre 959 muestras de entrenamiento y 240 de evaluación. MAE 0,0230 frente a 0,2328 del promedio base. Desvío automático aplicado en 434 ms; aviso al conductor y al viajero afectado. El otro viajero quedó fuera del envío. La proyección inicial mostró dos llegadas y ocupación media de 48,5 personas. | [Aceptación](evidencias/aceptacion.txt) |
+| MVP 4 | Viaje activo con tarifa v1 y cotización posterior con v2. Exportación de ocho registros con cadena íntegra. Reconciliación de dos decisiones/publicaciones sin faltantes. La prueba negó el cruce de viaje/organización y la edición de auditoría desde API. | [Aceptación](evidencias/aceptacion.txt) |
+| Recuperación | Con Redpanda detenido se confirmó la escritura GPS. Después del arranque, Analítica materializó exactamente una proyección pese a reenviar la misma observación. El caso automático sin camino alternativo se registró y auditó. | [Recuperación](evidencias/recuperacion.txt) |
+| Rendimiento | Muestra inicial: 600 observaciones, 146,2 eventos/s proyectados, p95 integral 290 ms. Muestra de 39,19 s: 4.800 observaciones, 152,2/s aceptadas y 122,5/s proyectadas, p95 integral 6.655 ms. Cero errores y cero rezago final en ambas. | [Muestra inicial](evidencias/carga.txt) · [Medición de 39 s](evidencias/carga-sostenida.txt) |
+| Navegador | Inicio y navegación de nueve roles, anchos 360/768/1280/1440 px, mapa con lista, validación y foco del resumen, error de red sin perder la selección, directos denegados y detalle de auditoría. Contrastes comprobados de 5,17:1, 6,84:1 y 7,58:1. | [Selenium](evidencias/navegador.txt) · [Captura del planificador](evidencias/02-planificador-1440.png) |
+| Cancelación y privacidad | Al detener el emulador financiero, el viaje cerró en pago pendiente. Al restaurarlo, la reserva quedó liberada sin cargos. La tabla de ubicación temporal quedó sin filas y la API rechazó escritura tardía con 409. | [Cancelación](evidencias/cancelacion.txt) · [Aceptación](evidencias/aceptacion.txt) |
+| Web Push | Chrome creó una suscripción temporal con claves VAPID de laboratorio. El proveedor confirmó la recepción del aviso dirigido. La notificación de escritorio no apareció en Chrome sin interfaz durante la prueba. | [Web Push](evidencias/push.txt) |
+| Operación posterior | Serie temporal consultada por hora y comparación con el período previo. El daño de un scooter en uso generó aviso al titular sin bloqueo remoto durante la marcha. La reparación cerró el reporte y devolvió la unidad a disponibilidad. El emulador GPS externo transmitió observaciones que generaron llegadas. | [Operaciones](evidencias/operaciones.txt) · [GPS externo](evidencias/gps.txt) |
+
+El punto de entrada de carga confirma una escritura e idempotencia por observación. La tasa solicitada representa la presión teórica del generador. No se alcanzaron 50.000 eventos/s. Para evaluar producción se requiere usar más fuentes concurrentes, ingestión y proyección por lotes, capacidad representativa y una prueba prolongada. El ejercicio acredita recuperación tras una caída controlada. La arquitectura define el diseño propuesto para el objetivo de 99,95 %. La consulta OpenAPI devolvió la versión 3.1.0 y los 19 endpoints de Rutas. PostgreSQL rechazó una operación UPDATE de prueba sobre el registro regulatorio mediante el trigger append-only.
+
+## Dependencias y alcance pendiente
+
+- Histórico de diez años y perfil NTCIP/4G municipal sin acceso suministrado. El laboratorio usa datos sintéticos reproducibles, un adaptador S3 con acceso autorizado opcional y un controlador local con contrato de tamaño y respuesta.
+- NFC, finanzas y candados usan emuladores. Los acuerdos de retención, factores de CO₂ y políticas tarifarias requieren validación del municipio.
+- La aceptación verificó segmentación, bandeja, acuse humano y recepción por el proveedor Web Push. Las claves VAPID del laboratorio se mantienen en el entorno local. Para publicar se requieren claves y dominio adecuados.
+- La auditoría aplica un trigger append-only y hashes encadenados. El despliegue regulatorio requiere un anclaje de evidencia fuera de la base local.
+- El catálogo admite carpooling como modo y filtro. La red de laboratorio carece de proveedores y recorridos de carpooling. La carátula conserva pendientes los datos reales del equipo.
+- En UX, Selenium cubre paleta y contrastes seleccionados, perfiles y guardas, tamaños, formulario de ruta, recuperación ante un fallo de red, detalle de auditoría y foco del resumen. Los demás recorridos tienen evidencia de API, sin una revisión integral de WCAG ni una prueba visual de cada combinación de estados.
+
+[Trazabilidad](TRAZABILIDAD.md) · [Arquitectura](ARQUITECTURA.md) · [Datos históricos y privacidad](DATOS.md) · [Manual local](../README.md)

@@ -1,0 +1,36 @@
+
+> urbanflow@1.0.0 test
+> node --test tests/unit/*.test.mjs
+
+✔ la prioridad de retraso empieza estrictamente después de 300 segundos (2.007109ms)
+✔ la interfaz de laboratorio cuenta bytes UTF-8, incluidos caracteres multibyte (0.540704ms)
+✔ tarifa de transbordo, límite temporal y caminata gratuita (0.307701ms)
+✔ entrenamiento temporal determinista supera el baseline de su fixture (115.237259ms)
+✔ el geocercado distingue paradas y rechaza eventos sin contrato (2.571908ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 498.796212
+
+> urbanflow@1.0.0 integration
+> node tests/integration.mjs
+
+{"id":"AC-01","alternatives":5,"minutes":29,"amount":800,"co2":137}
+{"id":"AC-12","crossTrip":403,"crossProvider":403,"auditWrite":405,"analystAudit":403}
+{"id":"AC-11","activeTripFare":1,"newFare":2,"testDifference":45}
+{"id":"AC-02","vehicles":2,"arrivals":2,"outOfOrder":true}
+{"id":"AC-04","rule300":false,"rule301":true,"delay":"ACCEPTED","emergencyWithoutKey":401}
+{"id":"AC-05","bytesCommand":128,"bytesReply":136,"timeout":"TIMED_OUT"}
+{"id":"AC-07","version":"reg-v1-6c2d4aac9afb","training":959,"evaluation":240,"mae":0.02300168073068045,"baselineMae":0.23279137838817954}
+{"id":"AC-08","elapsedMs":434,"version":2,"safeFallback":"NO_ALTERNATIVE"}
+{"id":"AC-09","driver":true,"affected":true,"unaffected":false,"push":false}
+{"id":"AC-06","winner":"citizen","stateUnknown":"UNKNOWN","physical":"RETURNED","damage":true}
+{"id":"AC-03","receipt":"LAB-settle-e9701945-6e95-4183-a509-658746d0dc4d","charged":800,"validated":["QR","NFC","DEVICE","APP"],"duplicateCharge":0}
+{"id":"AC-13","closedWhilePending":"CLOSED_PAYMENT_PENDING","lateLocation":409,"trajectoryInHistory":false}
+{"id":"AC-10","flow":2,"punctuality":0,"occupancy":48.5,"coverage":{"arrivals":2,"positions":2,"occupancy":2}}
+{"id":"AC-11/12-export","records":8,"head":"cb01dd1d51433de07f2265c9394b6b7530a4e1505ebc7f78e3fa2a2d407102e1","checked":2,"reconciliationMissing":0}
+{"result":"passed","correlation":"accept-1dd9cd62-de2f-4007-9f6f-0c3812e1b029"}

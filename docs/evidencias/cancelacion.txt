@@ -1,0 +1,2 @@
+{"tripId":"e612b45a-9bef-4220-b98b-2c15ae4197ae","balance":10000,"first":"PENDING_PAYMENT","closed":"CLOSED_PAYMENT_PENDING"}
+{"id":"AC-03-cancel","status":"CANCELLED","funds":"RELEASED","restoredBalance":10000,"charge":0}
