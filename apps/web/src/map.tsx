@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {CircleMarker,MapContainer,Polyline,TileLayer,Tooltip,useMap} from 'react-leaflet';
+import {CircleMarker,MapContainer,Polyline,Tooltip,useMap} from 'react-leaflet';
 import type {LatLngTuple} from 'leaflet';
 import {Crosshair,MapPin,Radio} from 'lucide-react';
 import {modeNames,localTime} from './api';
@@ -28,7 +28,6 @@ export function MapPanel({points=[],links=[],active=[],vehicles=[],focused,choos
   points?:Point[];links?:Link[];active?:Link[];vehicles?:Vehicle[];focused?:string;choose?:(point:Point)=>void;title?:string;
 }) {
   const [revision,setRevision]=useState(0);
-  const [failed,setFailed]=useState(false);
   const [selected,setSelected]=useState<Vehicle|null>(null);
   const dict=new Map(points.map(point=>[point.id,point]));
   const coord=(id:string):LatLngTuple|undefined=>{const point=dict.get(id);return point&&[point.lat,point.lon];};
@@ -41,9 +40,8 @@ export function MapPanel({points=[],links=[],active=[],vehicles=[],focused,choos
   const fit=active.length?active.flatMap(l=>[coord(l.from),coord(l.to)]).filter((p):p is LatLngTuple=>Boolean(p)):points.map(p=>[p.lat,p.lon] as LatLngTuple);
   const selectedLive=vehicles.find(v=>v.vehicleId===selected?.vehicleId);
   return <section className="map-panel" aria-label={title}>
-    <div className="map-caption"><span className="icon-tile"><MapPin size={18}/></span><div><strong>{title}</strong><small>Red sintética de laboratorio</small></div><button type="button" className="icon-button map-reset" onClick={()=>setRevision(n=>n+1)} aria-label="Restablecer vista"><Crosshair size={18}/></button></div>
+    <div className="map-caption"><span className="icon-tile"><MapPin size={18}/></span><div><strong>{title}</strong><small>Mapa esquemático de la red de laboratorio</small></div><button type="button" className="icon-button map-reset" onClick={()=>setRevision(n=>n+1)} aria-label="Restablecer vista"><Crosshair size={18}/></button></div>
     <MapContainer className="leaflet-map" center={center} zoom={14} scrollWheelZoom={false}>
-      {!failed&&<TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" eventHandlers={{tileerror:()=>setFailed(true)}}/>}
       {segments(links,false)}{segments(active,true)}
       {points.map(point=><CircleMarker key={point.id} center={[point.lat,point.lon]} radius={focused===point.id?9:6}
         pathOptions={{color:focused===point.id?'#f59e0b':'#172554',fillColor:'#fff',fillOpacity:1,weight:3}}
@@ -53,7 +51,6 @@ export function MapPanel({points=[],links=[],active=[],vehicles=[],focused,choos
         eventHandlers={{click:()=>setSelected(vehicle)}}><Tooltip>{vehicle.vehicleId} · {vehicle.fresh?'Actualizado':'Desactualizado'}</Tooltip></CircleMarker>)}
       <Reset revision={revision} points={fit}/>
     </MapContainer>
-    {failed&&<p className="map-note">Base cartográfica sin conexión. Las paradas y rutas del laboratorio siguen disponibles.</p>}
     {selectedLive&&<p className="map-note"><Radio size={14}/> {selectedLive.vehicleId} · GPS {localTime(selectedLive.observedAt)} · {selectedLive.fresh?'Actualizado':'Desactualizado'}
       {selectedLive.fresh&&selectedLive.estimatedAt&&selectedLive.nextStopId&&<> · Próxima parada {dict.get(selectedLive.nextStopId)?.name} · ETA estimada {localTime(selectedLive.estimatedAt)}</>}</p>}
     <div className="map-legend">{['bus','metro','scooter','bicycle','walk'].map(mode=><Mode key={mode} mode={mode}/>)}</div>

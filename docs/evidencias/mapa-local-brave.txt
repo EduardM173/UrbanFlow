@@ -1,0 +1,1 @@
+{"result": "passed", "public_plan": true, "route_layers": true, "external_tiles": false}

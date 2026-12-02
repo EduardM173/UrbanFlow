@@ -15,10 +15,14 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--url', default='http://localhost:4173')
 parser.add_argument('--evidence', default='docs/evidencias')
 parser.add_argument('--driver')
+parser.add_argument('--browser-binary')
+parser.add_argument('--map-only', action='store_true')
 args = parser.parse_args()
 output = Path(args.evidence)
 output.mkdir(parents=True, exist_ok=True)
 options = webdriver.ChromeOptions()
+if args.browser_binary:
+    options.binary_location = args.browser_binary
 options.add_argument('--headless=new')
 options.add_argument('--disable-gpu')
 options.add_argument('--window-size=1440,1000')
@@ -27,6 +31,13 @@ wait = WebDriverWait(driver, 22, ignored_exceptions=(StaleElementReferenceExcept
 
 def by_id(name):
     return driver.find_element(By.ID, name)
+
+def assert_local_map():
+    assert driver.find_elements(By.CSS_SELECTOR, '.leaflet-overlay-pane path')
+    assert not driver.find_elements(By.CSS_SELECTOR, '.leaflet-tile')
+    assert driver.execute_script(
+        "return performance.getEntriesByType('resource').every(r => new URL(r.name).origin === location.origin)"
+    ), 'El planificador solicitó un recurso externo al servidor de UrbanFlow.'
 
 def button(text):
     return wait.until(lambda d: next((el for el in d.find_elements(By.TAG_NAME, 'button') if el.text.strip() == text and el.is_enabled() and el.is_displayed()), False))
@@ -55,6 +66,16 @@ def contrast(hex_a, hex_b):
     return (a + .05) / (b + .05)
 
 try:
+    if args.map_only:
+        driver.get(args.url + '/app/mapa')
+        heading('Planifica tu viaje')
+        wait.until(lambda d: len(Select(by_id('origin')).options) > 2)
+        button('Calcular alternativas').click()
+        wait.until(lambda d: 'Detalle del itinerario' in d.find_element(By.TAG_NAME, 'body').text)
+        assert_local_map()
+        driver.save_screenshot(str(output / '04-mapa-esquematico.png'))
+        print(json.dumps({'result': 'passed', 'public_plan': True, 'route_layers': True, 'external_tiles': False}))
+        raise SystemExit(0)
     driver.get(args.url + '/ingresar')
     heading('Inicia sesión')
     button('Entrar').click()
@@ -73,6 +94,7 @@ try:
     button('Calcular alternativas').click()
     wait.until(lambda d: 'Detalle del itinerario' in d.find_element(By.TAG_NAME, 'body').text)
     assert len(driver.find_elements(By.CSS_SELECTOR, '.timeline li')) >= 2
+    assert_local_map()
     driver.execute_cdp_cmd('Network.enable', {})
     driver.execute_cdp_cmd('Network.setBlockedURLs', {'urls': [args.url + '/api/v1/routing/plan']})
     button('Calcular alternativas').click()

@@ -33,3 +33,5 @@ El punto de entrada de carga confirma una escritura e idempotencia por observaci
 - En UX, Selenium cubre paleta y contrastes seleccionados, perfiles y guardas, tamaños, formulario de ruta, recuperación ante un fallo de red, detalle de auditoría y foco del resumen. Los demás recorridos tienen evidencia de API, sin una revisión integral de WCAG ni una prueba visual de cada combinación de estados.
 
 [Trazabilidad](TRAZABILIDAD.md) · [Arquitectura](ARQUITECTURA.md) · [Datos históricos y privacidad](DATOS.md) · [Manual local](../README.md)
+
+**Corrección del mapa base.** El planificador usa un fondo esquemático local. Brave verificó el cálculo público y el trazado de rutas sin solicitar mosaicos externos. [Prueba](evidencias/mapa-local-brave.txt) · [Captura actual](evidencias/04-mapa-esquematico.png)

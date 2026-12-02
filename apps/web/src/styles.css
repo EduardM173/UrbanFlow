@@ -163,7 +163,7 @@ input[type=checkbox] {width:17px;height:17px;accent-color:var(--primary);}
 .map-caption strong,.map-caption small {display:block;}
 .map-caption small {font-size:12px;margin-top:1px;}
 .map-reset {margin-left:auto;}
-.leaflet-map {height:368px;width:100%;z-index:2;background:#e4ebf2;background-image:linear-gradient(33deg,#f7f9fb 17%,transparent 17%,transparent 43%,#f7f9fb 43%,#f7f9fb 55%,transparent 55%),linear-gradient(120deg,#d5dfe9 14%,transparent 14%,transparent 84%,#d5dfe9 84%);background-size:57px 74px,89px 90px;}
+.leaflet-map {height:368px;width:100%;z-index:2;background-color:#f5f8fc;background-image:radial-gradient(circle,#cbd7e7 1px,transparent 1px);background-size:20px 20px;}
 .map-legend,.map-note {padding:10px 14px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 15px;color:var(--muted-foreground);}
 .map-note {background:#f8fafc;font-size:12px;padding-block:7px;}
 .mode {display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:620;white-space:nowrap;}
