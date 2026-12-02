@@ -16,7 +16,7 @@ type Trip={id:string;owner:string;status:string;fareVersion:number;currency:'BOB
   estimated:number;actual:number;funds:string;receipt?:string;sharedPermit?:string;startKey:string;scenario?:'normal'|'uncertain';pendingCancel?:boolean};
 type AlertCommand={decisionId:string;corridor:string;detectedAt:string;cause:string;modelVersion:string;correlationId:string;eventId:string};
 const byTrip=z.strictObject({tripId:id});
-const publicPlan=z.strictObject({origin:id,destination:id,criteria:z.enum(['fastest','cheapest','cleanest']),departureAt:instant.optional(),modes:z.array(z.enum(modes)).min(1).max(6).optional()});
+const publicPlan=z.strictObject({origin:id,destination:id,via:id.optional(),criteria:z.enum(['fastest','cheapest','cleanest']),departureAt:instant.optional(),modes:z.array(z.enum(modes)).min(1).max(6).optional()});
 const activeStates=['PENDING_PAYMENT','ACTIVE','CLOSING'];
 const eventScope=(trip:Trip)=>[...new Set(trip.option?.legs.flatMap(l=>[l.corridor,...(l.serviceId?[l.serviceId]:[])])??[])];
 const sec=(at:string)=>Date.parse(at);
@@ -164,6 +164,7 @@ await makeService('routing',[
   endpoint('POST','/plan','public',publicPlan,async input=>{
     if(input.origin===input.destination) reject(422,'SAME_STOP','El origen y el destino deben ser distintos.');
     if(!points.find(p=>p.id===input.origin)||!points.find(p=>p.id===input.destination)) reject(422,'INVALID_STOP','Selecciona paradas del catálogo.');
+    if(input.via&&(!points.some(p=>p.id===input.via)||[input.origin,input.destination].includes(input.via))) reject(422,'INVALID_VIA','Elige una parada intermedia distinta del origen y el destino.');
     if(input.departureAt&&sec(input.departureAt)<Date.now()-90000) reject(422,'DEPARTURE','Selecciona una hora de salida actual o futura.');
     const fare=await call<Fare>('payments','/current-fare');
     const catalog=await network();
@@ -172,7 +173,7 @@ await makeService('routing',[
     const activeBus=await db.get<ServiceRun>('services','bus-linea-18');
     if(activeBus&&activeBus.version>1) blocked.push(...catalog.links.filter(l=>l.serviceId===activeBus.id&&!activeBus.path.some(x=>x.id===l.id)).map(l=>l.id));
     const property={fastest:'minutes',cheapest:'price',cleanest:'co2'}[input.criteria] as 'minutes'|'price'|'co2';
-    const variants=(await paths(input.origin,input.destination,input.modes??[...modes],blocked)).map(legs=>quote(legs,fare))
+    const variants=(await paths(input.origin,input.destination,input.modes??[...modes],blocked,'',undefined,input.via)).map(legs=>quote(legs,fare))
       .sort((a,b)=>a[property]-b[property]||a.minutes-b.minutes||a.id.localeCompare(b.id)).slice(0,5);
     const expiresAt=new Date(Date.now()+5*60000).toISOString();
     const result=await Promise.all(variants.map(async route=>{

@@ -31,14 +31,15 @@ export async function network() {
   const {records}=await driver.executeQuery('MATCH (a:Stop) OPTIONAL MATCH (a)-[r:CONNECTION]->(:Stop) RETURN a,collect(properties(r)) AS links ORDER BY a.id');
   return {points:records.map(r=>r.get('a').properties),links:records.flatMap(r=>r.get('links'))};
 }
-export async function paths(from:string,to:string,allowed:Mode[],disabled:string[]=[],blockedCorridor='',busOnly?:string):Promise<Leg[][]> {
+export async function paths(from:string,to:string,allowed:Mode[],disabled:string[]=[],blockedCorridor='',busOnly?:string,via?:string):Promise<Leg[][]> {
   const {records}=await driver.executeQuery(
     'MATCH p=(a:Stop {id:$from})-[:CONNECTION*1..7]->(b:Stop {id:$to}) '+
     'WHERE all(n IN nodes(p) WHERE single(m IN nodes(p) WHERE n=m)) '+
+    'AND ($via IS NULL OR any(n IN nodes(p) WHERE n.id=$via)) '+
     'AND all(r IN relationships(p) WHERE r.mode IN $allowed AND NOT r.id IN $disabled AND r.corridor <> $blocked '+
     'AND ($busOnly IS NULL OR r.serviceId=$busOnly)) '+
     'RETURN [r IN relationships(p) | properties(r)] AS legs LIMIT 200',
-    {from,to,allowed,disabled,blocked:blockedCorridor,busOnly:busOnly??null});
+    {from,to,allowed,disabled,blocked:blockedCorridor,busOnly:busOnly??null,via:via??null});
   return records.map(record=>record.get('legs'));
 }
 export function quote(legs:Leg[],fare:Fare):RouteOption {

@@ -7,7 +7,6 @@ from pathlib import Path
 from selenium import webdriver
 from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
@@ -47,15 +46,15 @@ def heading(text):
 
 def sign_in(handle):
     driver.get(args.url + '/ingresar')
-    heading('Inicia sesión')
+    heading('Iniciar sesión')
     by_id('email').send_keys(handle + '@urbanflow.test')
     by_id('password').send_keys(os.environ.get('UF_DEMO_PASSWORD', 'UrbanFlow!2026'))
-    button('Entrar').click()
+    button('Iniciar sesión').click()
 
 def logout():
     wait.until(lambda d: d.find_element(By.CSS_SELECTOR, '.account-button')).click()
     button('Cerrar sesión').click()
-    heading('Inicia sesión')
+    heading('Iniciar sesión')
 
 def contrast(hex_a, hex_b):
     def luminance(color):
@@ -70,50 +69,69 @@ try:
         driver.get(args.url + '/app/mapa')
         heading('Planifica tu viaje')
         wait.until(lambda d: len(Select(by_id('origin')).options) > 2)
-        button('Calcular alternativas').click()
+        button('Buscar rutas').click()
         wait.until(lambda d: 'Detalle del itinerario' in d.find_element(By.TAG_NAME, 'body').text)
         assert_local_map()
         driver.save_screenshot(str(output / '04-mapa-esquematico.png'))
         print(json.dumps({'result': 'passed', 'public_plan': True, 'route_layers': True, 'external_tiles': False}))
         raise SystemExit(0)
     driver.get(args.url + '/ingresar')
-    heading('Inicia sesión')
-    button('Entrar').click()
+    heading('Iniciar sesión')
+    button('Iniciar sesión').click()
     wait.until(lambda d: 'Revisa los campos marcados' in d.find_element(By.TAG_NAME, 'body').text)
     wait.until(lambda d: d.execute_script("return document.activeElement.getAttribute('role')") == 'alert')
     driver.get(args.url + '/ingresar')
-    heading('Inicia sesión')
+    heading('Iniciar sesión')
     driver.save_screenshot(str(output / '01-login-metropolitan.png'))
     sign_in('ciudadano')
     heading('Planifica tu viaje')
     wait.until(lambda d: len(Select(by_id('origin')).options) > 2)
     Select(by_id('destination')).select_by_value('central')
-    button('Calcular alternativas').click()
+    button('Buscar rutas').click()
     wait.until(lambda d: 'El destino debe ser distinto del origen.' in d.find_element(By.TAG_NAME, 'body').text)
     Select(by_id('destination')).select_by_value('civico')
-    button('Calcular alternativas').click()
+    Select(by_id('via')).select_by_value('museo')
+    button('Buscar rutas').click()
     wait.until(lambda d: 'Detalle del itinerario' in d.find_element(By.TAG_NAME, 'body').text)
     assert len(driver.find_elements(By.CSS_SELECTOR, '.timeline li')) >= 2
+    assert 'Museo de la Ciudad' in driver.find_element(By.CSS_SELECTOR, '.route-review .timeline').text
     assert_local_map()
     driver.execute_cdp_cmd('Network.enable', {})
     driver.execute_cdp_cmd('Network.setBlockedURLs', {'urls': [args.url + '/api/v1/routing/plan']})
-    button('Calcular alternativas').click()
+    button('Buscar rutas').click()
     wait.until(lambda d: 'Se perdió la conexión.' in d.find_element(By.TAG_NAME, 'body').text)
     assert Select(by_id('destination')).first_selected_option.get_attribute('value') == 'civico'
     driver.execute_cdp_cmd('Network.setBlockedURLs', {'urls': []})
-    button('Calcular alternativas').click()
+    button('Buscar rutas').click()
     wait.until(lambda d: 'Se perdió la conexión.' not in d.find_element(By.TAG_NAME, 'body').text)
     viewports = []
     for width in (1440, 1280, 768, 360):
         driver.execute_cdp_cmd('Emulation.setDeviceMetricsOverride', {'width': width, 'height': 1000 if width > 768 else 840, 'deviceScaleFactor': 1, 'mobile': False})
         wait.until(lambda d: d.execute_script('return window.innerWidth') == width)
-        button('Calcular alternativas')
+        button('Buscar rutas')
         assert driver.execute_script('return document.documentElement.scrollWidth <= window.innerWidth + 1'), width
         assert driver.find_element(By.CSS_SELECTOR, '.map-list summary').is_displayed()
         if width in (1440, 360):
             driver.save_screenshot(str(output / ('02-planificador-%d.png' % width)))
         viewports.append(width)
     driver.execute_cdp_cmd('Emulation.clearDeviceMetricsOverride', {})
+    created_trip = False
+    if driver.find_elements(By.XPATH, "//button[normalize-space()='Revisar e iniciar viaje']"):
+        button('Revisar e iniciar viaje').click()
+        wait.until(lambda d: d.find_elements(By.XPATH, "//*[@role='alertdialog']//button[normalize-space()='Revisar e iniciar viaje']"))[0].click()
+        created_trip = True
+    else:
+        driver.get(args.url + '/app/viajes')
+    heading('Viaje en curso')
+    wait.until(lambda d: d.find_element(By.CSS_SELECTOR, '.trip-progress progress'))
+    assert_local_map()
+    driver.save_screenshot(str(output / '05-viaje-en-curso.png'))
+    if created_trip:
+        button('Validar en app').click()
+        wait.until(lambda d: d.find_element(By.CSS_SELECTOR, '.trip-progress progress').get_attribute('value') == '1')
+        button('Finalizar viaje').click()
+        wait.until(lambda d: d.find_elements(By.XPATH, "//*[@role='alertdialog']//button[normalize-space()='Finalizar viaje']"))[0].click()
+        heading('Mis viajes')
     driver.get(args.url + '/auditoria/eventos')
     heading('Acceso restringido')
     logout()
@@ -134,6 +152,9 @@ try:
         logout()
         sign_in(handle)
         heading(label)
+        assert driver.find_element(By.CSS_SELECTOR, '.topbar').value_of_css_property('background-color') in (
+            'rgba(18, 35, 72, 1)', 'rgb(18, 35, 72)',
+        )
         roles[handle] = label
         if handle == 'analista':
             wait.until(lambda d: 'Serie temporal de la red' in d.find_element(By.TAG_NAME, 'body').text)

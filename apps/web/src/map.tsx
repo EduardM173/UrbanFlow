@@ -1,12 +1,12 @@
 import {useEffect,useState} from 'react';
-import {CircleMarker,MapContainer,Polyline,Tooltip,useMap} from 'react-leaflet';
+import {CircleMarker,MapContainer,Polyline,Tooltip,ZoomControl,useMap} from 'react-leaflet';
 import type {LatLngTuple} from 'leaflet';
 import {Crosshair,MapPin,Radio} from 'lucide-react';
 import {modeNames,localTime} from './api';
 import 'leaflet/dist/leaflet.css';
 
 export type Point={id:string;lat:number;lon:number;name:string};
-export type Link={id:string;from:string;to:string;mode:string;minutes:number;co2:number;price:number;corridor:string};
+export type Link={id:string;from:string;to:string;mode:string;minutes:number;co2:number;price:number;corridor:string;serviceId?:string|null};
 export type Vehicle={vehicleId:string;serviceId:string;lat:number;lon:number;mode:string;fresh:boolean;observedAt:string;delaySec?:number;occupancy?:number;nextStopId?:string;estimatedAt?:string};
 const center:LatLngTuple=[-16.497,-68.135];
 const colors:Record<string,string>={bus:'#2563eb',metro:'#7c3aed',scooter:'#ea580c',bicycle:'#16803d',walk:'#64748b',carpool:'#0891b2'};
@@ -24,8 +24,9 @@ function Reset({revision,points}:{revision:number;points:LatLngTuple[]}) {
 export function Mode({mode}:{mode:string}) {
   return <span className="mode"><i style={{backgroundColor:colors[mode]}}/>{modeNames[mode]??mode}</span>;
 }
-export function MapPanel({points=[],links=[],active=[],vehicles=[],focused,choose,title='Red de movilidad'}:{
+export function MapPanel({points=[],links=[],active=[],vehicles=[],focused,choose,title='Red de movilidad',endpoints,illustrated=false}:{
   points?:Point[];links?:Link[];active?:Link[];vehicles?:Vehicle[];focused?:string;choose?:(point:Point)=>void;title?:string;
+  endpoints?:[string,string];illustrated?:boolean;
 }) {
   const [revision,setRevision]=useState(0);
   const [selected,setSelected]=useState<Vehicle|null>(null);
@@ -39,13 +40,18 @@ export function MapPanel({points=[],links=[],active=[],vehicles=[],focused,choos
   });
   const fit=active.length?active.flatMap(l=>[coord(l.from),coord(l.to)]).filter((p):p is LatLngTuple=>Boolean(p)):points.map(p=>[p.lat,p.lon] as LatLngTuple);
   const selectedLive=vehicles.find(v=>v.vehicleId===selected?.vehicleId);
-  return <section className="map-panel" aria-label={title}>
-    <div className="map-caption"><span className="icon-tile"><MapPin size={18}/></span><div><strong>{title}</strong><small>Mapa esquemático de la red de laboratorio</small></div><button type="button" className="icon-button map-reset" onClick={()=>setRevision(n=>n+1)} aria-label="Restablecer vista"><Crosshair size={18}/></button></div>
-    <MapContainer className="leaflet-map" center={center} zoom={14} scrollWheelZoom={false}>
+  return <section className={'map-panel'+(illustrated?' illustrated-map':'')} aria-label={title}>
+    <div className="map-caption"><span className="icon-tile"><MapPin size={18}/></span><div><strong>{illustrated&&title==='Red de movilidad'?'Red de demostración':title}</strong><small>Mapa esquemático de la red de laboratorio</small></div><button type="button" className="icon-button map-reset" onClick={()=>setRevision(n=>n+1)} aria-label="Restablecer vista"><Crosshair size={18}/></button></div>
+    <MapContainer className="leaflet-map" center={center} zoom={14} scrollWheelZoom={false} zoomControl={!illustrated}>
+      {illustrated&&<ZoomControl position="bottomright"/>}
       {segments(links,false)}{segments(active,true)}
-      {points.map(point=><CircleMarker key={point.id} center={[point.lat,point.lon]} radius={focused===point.id?9:6}
-        pathOptions={{color:focused===point.id?'#f59e0b':'#172554',fillColor:'#fff',fillOpacity:1,weight:3}}
-        eventHandlers={{click:()=>choose?.(point)}}><Tooltip>{point.name}</Tooltip></CircleMarker>)}
+      {points.map(point=>{
+        const terminal=endpoints?.indexOf(point.id)??-1;
+        const highlighted=terminal>=0||focused===point.id;
+        return <CircleMarker key={point.id} center={[point.lat,point.lon]} radius={highlighted?8:5}
+          pathOptions={{color:terminal===1?'#b45309':terminal===0?'#2563eb':'#172554',fillColor:terminal===1?'#f59e0b':'#fff',fillOpacity:1,weight:3}}
+          eventHandlers={{click:()=>choose?.(point)}}><Tooltip permanent={terminal>=0} direction={terminal===1?'left':terminal===0?'right':'auto'} className={terminal>=0?'map-endpoint':undefined}>{point.name}</Tooltip></CircleMarker>;
+      })}
       {vehicles.map(vehicle=><CircleMarker key={vehicle.vehicleId} center={[vehicle.lat,vehicle.lon]} radius={8}
         pathOptions={{color:'#fff',fillColor:vehicle.fresh?(colors[vehicle.mode]??'#2563eb'):'#64748b',fillOpacity:1,weight:2}}
         eventHandlers={{click:()=>setSelected(vehicle)}}><Tooltip>{vehicle.vehicleId} · {vehicle.fresh?'Actualizado':'Desactualizado'}</Tooltip></CircleMarker>)}

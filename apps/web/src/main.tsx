@@ -7,13 +7,14 @@ import {zodResolver} from '@hookform/resolvers/zod';
 import {z} from 'zod';
 import {io} from 'socket.io-client';
 import {Toaster,toast} from 'sonner';
-import {Activity,ArrowLeft,ArrowRight,BarChart3,Bell,Bike,Bus,ChevronDown,Coins,Eye,EyeOff,LayoutDashboard,LogOut,Map,Menu,Navigation,Route as RouteIcon,Settings,ShieldCheck,Ticket,UserRound,Wallet,Wifi,WifiOff,X,type LucideIcon} from 'lucide-react';
+import {Activity,BarChart3,Bell,Bike,Bus,ChevronDown,Coins,Eye,EyeOff,LockKeyhole,LogOut,Mail,Menu,Route as RouteIcon,Settings,ShieldCheck,UserRound,Wallet,Wifi,WifiOff,X,type LucideIcon} from 'lucide-react';
 import {api,formatMoney,labels,useAction,useFeed,type Actor} from './api';
 import {Brand,Empty,ErrorSummary,Feedback,Field,Form,PageHeader,Panel} from './ui';
 import {Mobility,Planner,Profile,TripsScreen,Wallet as WalletScreen} from './citizen';
 import {Admin,Driver,Finance,Notices,Provider,Traffic} from './operations';
 import '@fontsource-variable/inter';
 import './styles.css';
+import './metropolitan.css';
 
 const query=new QueryClient({defaultOptions:{queries:{staleTime:2000,refetchOnWindowFocus:true}}});
 const Indicators=lazy(()=>import('./municipal').then(module=>({default:module.Indicators})));
@@ -22,10 +23,10 @@ const Tariffs=lazy(()=>import('./municipal').then(module=>({default:module.Tarif
 const home:Record<string,string>={citizen:'/app/mapa',driver:'/conductor/servicio',traffic:'/trafico/centro',provider:'/proveedor/flota',
   authority:'/municipal/indicadores',analyst:'/municipal/indicadores',finance:'/finanzas/conciliacion',auditor:'/auditoria/eventos',admin:'/admin/configuracion'};
 type NavItem={to:string;label:string;icon:LucideIcon};
-const mapNav:NavItem={to:'/app/mapa',label:'Mapa',icon:Map};
-const noticeNav:NavItem={to:'/avisos',label:'Avisos',icon:Bell};
+const mapNav:NavItem={to:'/app/mapa',label:'Planificador de viajes',icon:RouteIcon};
+const noticeNav:NavItem={to:'/avisos',label:'Notificaciones',icon:Bell};
 const nav:Record<string,NavItem[]>={
-  citizen:[mapNav,{to:'/app/viajes',label:'Viajes',icon:Ticket},{to:'/app/movilidad',label:'Movilidad',icon:Bike},{to:'/app/pagos',label:'Pagos',icon:Wallet},
+  citizen:[mapNav,{to:'/app/viajes',label:'Mi viaje',icon:Bus},{to:'/app/movilidad',label:'Movilidad compartida',icon:Bike},{to:'/app/pagos',label:'Pagos',icon:Wallet},
     {to:'/app/perfil',label:'Perfil',icon:UserRound},noticeNav],
   driver:[{to:home.driver,label:'Mi servicio',icon:Bus},noticeNav],
   traffic:[{to:home.traffic,label:'Centro de control',icon:Activity},noticeNav],
@@ -60,8 +61,7 @@ function Shell({actor,children}:{actor?:Actor;children:ReactNode}) {
   const [account,setAccount]=useState(false);
   const [logging,setLogging]=useState(false);
   const items=actor?nav[actor.role]??[]:[mapNav];
-  const current=items.find(item=>item.to===location.pathname);
-  const name=actor?.name.split(' ').slice(0,2).map(s=>s[0]).join('')??'';
+  const canReadNotices=items.some(item=>item.to===noticeNav.to);
   useEffect(()=>{setExpanded(false);setAccount(false);},[location.pathname]);
   async function logout() {
     setLogging(true);
@@ -78,18 +78,19 @@ function Shell({actor,children}:{actor?:Actor;children:ReactNode}) {
       <Link className="brand-link" to={actor?home[actor.role]:'/app/mapa'} aria-label="UrbanFlow, inicio"><Brand/></Link>
       <div className="sidebar-role">{actor?labels[actor.role]:'Consulta pública'}</div>
       <nav aria-label="Navegación principal">{items.map(({to,label,icon:Icon})=><NavLink key={to} to={to}><Icon size={19}/>{label}</NavLink>)}</nav>
-      <div className="sidebar-bottom"><div className="lab-foot"><span><i/> Laboratorio</span><small>Red de movilidad sintética</small></div></div>
+      <img className="sidebar-city" src="/branding/AUTOBUSLOGONavbar.png" alt="" width="1200" height="896"/>
     </aside>
     {expanded&&<button className="backdrop" onClick={()=>setExpanded(false)} aria-label="Cerrar navegación"/>}
     <div className="shell-main">
       <header className="topbar">
         <div className="topbar-context"><button className="icon-button menu-toggle" aria-label={expanded?'Cerrar menú':'Abrir menú'} aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?<X/>:<Menu/>}</button>
-          <div className="top-crumb"><LayoutDashboard size={17}/><span>UrbanFlow</span><span aria-hidden="true">/</span><strong>{current?.label??'Área de trabajo'}</strong></div></div>
+          <Link className="brand-link topbar-brand" to={actor?home[actor.role]:'/app/mapa'}><Brand/></Link></div>
         <div className="topbar-right">
           <span className={'connection '+(connected&&online?'online':'offline')} role="status">{connected&&online?<Wifi size={15}/>:<WifiOff size={15}/>}<span>{!online?'Sin conexión':connected?'En línea':'Actualización por consulta'}</span></span>
-          {actor?<div className="account"><button type="button" className="account-button" aria-expanded={account} onClick={()=>setAccount(v=>!v)}><span className="avatar">{name}</span>
-            <span className="account-text"><strong>{actor.name}</strong><small>{labels[actor.role]}</small></span><ChevronDown size={16}/></button>
-            {account&&<div className="account-menu"><button type="button" onClick={()=>void logout()} disabled={logging}><LogOut size={16}/> Cerrar sesión</button></div>}</div>:
+          {canReadNotices&&<Link to={noticeNav.to} className="icon-button topbar-notice" aria-label="Notificaciones"><Bell size={20}/></Link>}
+          {actor?<div className="account"><button type="button" className="account-button" aria-expanded={account} aria-label="Menú de cuenta" onClick={()=>setAccount(v=>!v)}><span className="avatar"><UserRound size={19}/></span>
+            <span className="account-text"><strong>{actor.role==='citizen'?'Ciudadano':labels[actor.role]}</strong></span><ChevronDown size={16}/></button>
+            {account&&<div className="account-menu"><div className="account-identity">{actor.name}</div><button type="button" onClick={()=>void logout()} disabled={logging}><LogOut size={16}/> Cerrar sesión</button></div>}</div>:
             <Link className="button secondary" to="/ingresar">Iniciar sesión</Link>}
         </div>
       </header>
@@ -97,7 +98,7 @@ function Shell({actor,children}:{actor?:Actor;children:ReactNode}) {
       <main id="main" tabIndex={-1} className="main-content"><Suspense fallback={<div className="skeleton" role="status" aria-label="Cargando pantalla"><span/><span/></div>}>{children}</Suspense></main>
       <footer className="footer"><span>UrbanFlow Technologies</span><span>Entorno de demostración · Hora de Bolivia</span></footer>
     </div>
-    {actor?.role==='citizen'&&<nav className="bottom-nav" aria-label="Tareas principales">{items.slice(0,5).map(({to,label,icon:Icon})=><NavLink key={to} to={to}><Icon size={20}/><span>{label}</span></NavLink>)}</nav>}
+    {actor?.role==='citizen'&&<nav className="bottom-nav" aria-label="Tareas principales">{items.slice(0,5).map(({to,label,icon:Icon},index)=><NavLink key={to} to={to} aria-label={label}><Icon size={20}/><span>{['Planificar','Mi viaje','Movilidad','Pagos','Perfil'][index]}</span></NavLink>)}</nav>}
   </div>;
 }
 const loginSchema=z.object({email:z.email('Introduce un correo válido.').max(160),password:z.string().min(8,'La contraseña requiere al menos ocho caracteres.').max(128),
@@ -122,21 +123,24 @@ function Login({registering=false}:{registering?:boolean}) {
     form.setValue('password','');
   }
   return <main className="auth">
-    <div className="auth-left"><div className="auth-top"><Link to="/app/mapa" className="brand-link"><Brand/></Link><Link to="/app/mapa" className="text-button back-link"><ArrowLeft size={16}/> Explorar mapa</Link></div>
-      <div className="auth-body"><span className="eyebrow">UrbanFlow</span><h1>{registering?'Crea tu cuenta':'Inicia sesión'}</h1>
-        <p className="lead">{registering?'Accede a viajes, pagos y avisos de movilidad.':'Accede a tus viajes o al área de operación de tu perfil.'}</p>
+    <aside className="auth-art" aria-label="UrbanFlow, red multimodal">
+      <Link to="/app/mapa" className="brand-link"><Brand/></Link>
+      <div className="auth-art-content"><h2>La ciudad, más conectada.</h2><p>Planifica, viaja y conecta con la movilidad urbana.</p></div>
+    </aside>
+    <div className="auth-left">
+      <div className="auth-body"><h1>{registering?'Crea tu cuenta':'Iniciar sesión'}</h1>
+        <p className="lead">{registering?'Accede a viajes, pagos y avisos de movilidad.':'Accede a tu cuenta de UrbanFlow.'}</p>
         <Form onSubmit={handleSubmit(submit,()=>setAttempt(n=>n+1))}>
           <ErrorSummary errors={{name:errors.name?.message,email:errors.email?.message,password:errors.password?.message}} attempt={attempt}/>
           {registering&&<Field id="name" label="Nombre completo" error={errors.name?.message}><input id="name" autoComplete="name" {...register('name')} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name?'name-error':undefined}/></Field>}
-          <Field id="email" label="Correo electrónico" error={errors.email?.message}><input id="email" type="email" autoComplete="username" placeholder="tu.correo@ejemplo.com" {...register('email')} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email?'email-error':undefined}/></Field>
-          <Field id="password" label="Contraseña" error={errors.password?.message}><div className="decor-input password"><input id="password" type={show?'text':'password'} autoComplete={registering?'new-password':'current-password'} {...register('password')} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password?'password-error':undefined}/>
-            <button type="button" className="icon-button" onClick={()=>setShow(v=>!v)} aria-label={show?'Ocultar contraseña':'Mostrar contraseña'}>{show?<EyeOff size={18}/>:<Eye size={18}/>}</button></div></Field>
-          <Feedback action={action}/><button className="button primary full" disabled={action.pending}>{registering?'Crear cuenta':'Entrar'} <ArrowRight size={18}/></button>
+          <Field id="email" label="Correo electrónico" error={errors.email?.message}><div className="decor-input auth-input"><Mail size={21}/><input id="email" type="email" autoComplete="username" placeholder="nombre@correo.com" {...register('email')} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email?'email-error':undefined}/></div></Field>
+          <Field id="password" label="Contraseña" error={errors.password?.message}><div className="decor-input auth-input password"><LockKeyhole size={21}/><input id="password" placeholder="Ingresa tu contraseña" type={show?'text':'password'} autoComplete={registering?'new-password':'current-password'} {...register('password')} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password?'password-error':undefined}/>
+            <button type="button" className="auth-show" onClick={()=>setShow(v=>!v)} aria-label={show?'Ocultar contraseña':'Mostrar contraseña'}>{show?<EyeOff size={18}/>:<Eye size={18}/>}<span>{show?'Ocultar':'Mostrar'}</span></button></div></Field>
+          <Feedback action={action}/><button className="button primary full" disabled={action.pending}>{registering?'Crear cuenta':'Iniciar sesión'}</button>
         </Form>
-        <p className="auth-link">{registering?'¿Ya tienes cuenta?':'¿Primera vez en UrbanFlow?'} <Link to={registering?'/ingresar':'/registro'}>{registering?'Inicia sesión':'Crea una cuenta ciudadana'}</Link></p>
-      </div><div className="auth-foot"><span><i/> Entorno de laboratorio</span><span>UrbanFlow Technologies</span></div></div>
-    <aside className="auth-art" aria-label="UrbanFlow, red multimodal"><div className="art-pattern" aria-hidden="true"><div/><div/><div/></div>
-      <div className="auth-art-content"><span className="icon-tile"><Navigation size={25}/></span><h2>Una ciudad,<br/>más formas de moverse.</h2><p>Planificación multimodal, movilidad compartida y operación urbana en tiempo real.</p></div></aside>
+        <p className="auth-link">{registering?'¿Ya tienes cuenta?':'¿No tienes una cuenta?'} <Link to={registering?'/ingresar':'/registro'}>{registering?'Inicia sesión':'Crear cuenta ciudadana'}</Link></p>
+        <Link to="/app/mapa" className="text-button auth-explore">Explorar rutas sin iniciar sesión</Link>
+      </div><div className="auth-foot">UrbanFlow Technologies</div></div>
   </main>;
 }
 function Forbidden({actor}:{actor:Actor}) {

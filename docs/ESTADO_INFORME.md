@@ -35,3 +35,5 @@ El punto de entrada de carga confirma una escritura e idempotencia por observaci
 [Trazabilidad](TRAZABILIDAD.md) · [Arquitectura](ARQUITECTURA.md) · [Datos históricos y privacidad](DATOS.md) · [Manual local](../README.md)
 
 **Corrección del mapa base.** El planificador usa un fondo esquemático local. Brave verificó el cálculo público y el trazado de rutas sin solicitar mosaicos externos. [Prueba](evidencias/mapa-local-brave.txt) · [Captura actual](evidencias/04-mapa-esquematico.png)
+
+**Rediseño Metropolitan.** Se incorporaron los recursos de marca proporcionados y una navegación compartida por los nueve perfiles. Brave verificó el acceso, la búsqueda con parada intermedia, la validación de un tramo y el cierre del viaje. El seguimiento se basa en el itinerario, las validaciones y la telemetría disponible. [Inicio de sesión](evidencias/01-login-metropolitan.png) · [Planificador](evidencias/02-planificador-1440.png) · [Viaje en curso](evidencias/05-viaje-en-curso.png)

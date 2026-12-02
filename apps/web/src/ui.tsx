@@ -1,10 +1,10 @@
 import {useLayoutEffect,useRef,type ReactNode,type FormEvent} from 'react';
 import * as Alert from '@radix-ui/react-alert-dialog';
-import {AlertCircle,ArrowUpRight,CheckCircle2,Clock3,Inbox,LoaderCircle,Route} from 'lucide-react';
+import {AlertCircle,ArrowUpRight,CheckCircle2,Clock3,Inbox,LoaderCircle} from 'lucide-react';
 import type {UseQueryResult} from '@tanstack/react-query';
 import type {APIError} from './api';
 
-export function Brand() {return <div className="brand"><span className="brand-mark"><Route size={22} strokeWidth={2.35}/></span><span>Urban<span className="brand-light">Flow</span></span></div>;}
+export function Brand() {return <span className="brand"><img src="/branding/LOGOURBANFLOW.png" alt="UrbanFlow Technologies" width="1792" height="592"/></span>;}
 export function PageHeader({section,title,description,children}:{section?:string;title:string;description?:string;children?:ReactNode}) {
   return <header className="page-heading"><div>{section&&<p className="eyebrow">{section}</p>}<h1>{title}</h1>{description&&<p className="lead">{description}</p>}</div>{children&&<div className="heading-action">{children}</div>}</header>;
 }
