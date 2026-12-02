@@ -1,0 +1,20 @@
+/* Perfil ciudadano (usa las clases base de admin.css) */
+.profile-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); gap:18px; align-items:start; }
+.privacy-list { list-style:none; margin:0; padding:6px 20px 10px; }
+.privacy-list li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:14px; padding:16px 0; }
+.privacy-list li:not(:last-child) { border-bottom:1px solid var(--admin-line); }
+.privacy-list .kpi-icon { width:42px; height:42px; border-radius:12px; }
+.privacy-list strong { display:block; font-size:15px; }
+.privacy-list p { font-size:13.5px; color:var(--muted-foreground); margin-top:3px; }
+.shortcut-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.shortcut { display:flex; align-items:center; gap:14px; min-width:0; padding:16px 18px; background:var(--surface); border:1px solid var(--admin-line); border-radius:16px; box-shadow:0 6px 22px #1b3a7410; transition:border-color .15s,background .15s; }
+.shortcut:hover { border-color:#9ec1ff; background:var(--admin-soft); }
+.shortcut .kpi-icon { width:42px; height:42px; border-radius:12px; }
+.shortcut>div { display:grid; flex:1; min-width:0; }
+.shortcut small { color:var(--muted-foreground); font-size:12.5px; }
+.shortcut>svg { color:var(--primary); }
+@media (max-width:1100px) { .profile-grid { grid-template-columns:minmax(0,1fr); } .shortcut-grid { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:640px) {
+  .privacy-list li { grid-template-columns:auto minmax(0,1fr); }
+  .privacy-list li .button { grid-column:1/-1; width:100%; }
+}

@@ -17,6 +17,7 @@ export const events = [
   'SharedVehicleUnlocked','SharedVehicleReturned','SharedVehicleDamageReported','SharedVehicleStatusChanged',
   'CongestionPredicted','TrafficAnomalyDetected','BusRerouted','RerouteFailed','RerouteAcknowledged',
   'NotificationDeliveryUpdated','PersonalLocationPurged','ServiceStateChanged','AccountChanged','ServiceIncidentReported',
+  'WalletToppedUp','SharedVehicleRegistered',
 ] as const;
 export const envelope = z.object({
   eventId:z.uuid(), eventType:z.enum(events), schemaVersion:z.literal(1), occurredAt:instant, producer:id,
