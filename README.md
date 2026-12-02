@@ -57,3 +57,8 @@ Contraseña inicial compartida de laboratorio, salvo que se cambie antes de semb
 OpenAPI de cada servicio está disponible en /api/v1/{servicio}/openapi. El contrato de eventos versionados vive en [packages/contracts](packages/contracts/index.ts). La predicción consume un fixture reproducible por defecto. Configura UF_S3_BUCKET, UF_S3_KEY y el acceso de lectura estándar del AWS SDK para usar un histórico autorizado compatible con el esquema de [datos](docs/DATOS.md). Web Push usa las variables UF_VAPID_PUBLIC, UF_VAPID_PRIVATE y UF_VAPID_SUBJECT.
 
 La pasarela financiera, el lector NFC, el candado y el controlador usan simuladores aislados. El adaptador semafórico interpreta únicamente mensajes del laboratorio y limita a 256 bytes la solicitud y la respuesta. La operación sobre NTCIP y 4G municipal, las pruebas con dinero, las autorizaciones del histórico y el despliegue AWS requieren sus dependencias externas.
+
+## Entrega y demostración
+
+- [Verificación final de los cuatro MVP](docs/VERIFICACION_FINAL_MVP.md)
+- [Guion de demostración por perfiles](docs/GUION_DEMO.md)

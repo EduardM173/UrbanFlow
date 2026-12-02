@@ -31,3 +31,7 @@ La medición previa sostenida fue de 122,5 eventos/s proyectados durante 39,19 s
 ## Conservación del entorno
 
 Se detuvo el entorno de trabajo mientras corría el laboratorio temporal para limitar memoria. Se retiraron únicamente los cinco volúmenes creados para `urbanflow-finalcheck`, sus contenedores y su red. Se conserva el entorno `urbanflow-acceptance` con sus datos y se restauró la aplicación en el puerto 4173. Los registros detallados permanecen en esta carpeta de evidencias.
+
+## Integración final de cambios concurrentes
+
+Se integraron las actualizaciones remotas del panel administrativo y de movilidad, conservando las tarjetas con batería y el mapa especializado. Se mantuvo la cotización del servidor y el flujo verificado de reserva; no se adoptó una tarifa por minuto calculada artificialmente desde un precio por tramo. Después de la integración, [movilidad-final.txt](evidencias/movilidad-final.txt) volvió a confirmar reserva, desbloqueo, devolución, acreditación DEVICE, cierre, reporte con imagen, búsqueda y revisión tarifaria, con comprobaciones a 1600/768/360. La última corrección visual conserva el fondo esquemático local del mapa.

@@ -85,7 +85,7 @@ export function MobilityMap({points=[],units=[],selectedId,onSelect,title='Unida
   const fit:LatLngTuple[]=unitCoords.length?unitCoords:points.map(point=>[point.lat,point.lon] as LatLngTuple);
   const bicycle=units.filter(unit=>unit.mode==='bicycle').length;
   const scooter=units.filter(unit=>unit.mode==='scooter').length;
-  return <section className="map-panel mobility-map" aria-label={title}>
+  return <section className="map-panel mobility-map illustrated-map" aria-label={title}>
     <div className="map-caption"><span className="icon-tile"><MapPin size={18}/></span><div><strong>{title}</strong><small>Mapa esquemático de la red de laboratorio</small></div>
       <button type="button" className="icon-button map-reset" onClick={()=>setRevision(n=>n+1)} aria-label="Restablecer vista"><Crosshair size={18}/></button></div>
     <MapContainer className="leaflet-map" center={center} zoom={14} scrollWheelZoom={false} zoomControl={false}><ZoomControl position="bottomright"/>
