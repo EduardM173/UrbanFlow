@@ -258,15 +258,23 @@ function countdown(ms:number) {
   const total=Math.max(0,Math.ceil(ms/1000));
   return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');
 }
+function distanceM(a:{lat:number;lon:number},b:{lat:number;lon:number}) {
+  const rad=Math.PI/180;
+  const h=Math.sin((b.lat-a.lat)*rad/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((b.lon-a.lon)*rad/2)**2;
+  return 12742000*Math.asin(Math.min(1,Math.sqrt(h)));
+}
+const maxSpeed=(mode:string)=>mode==='scooter'?25:20;
 export function Mobility() {
   const feed=useFeed<{vehicles:Shared[];reservations:Reservation[]}>('shared-mobility/fleet',3000);
   const trips=useFeed<Trips>(tripsPath,4000);
   const catalog=useFeed<Catalog>('routing/catalog');
+  const wallet=useFeed<{available:number}>('payments/wallet',5000);
   const action=useAction();
   const [station,setStation]=useState('');
   const [mode,setMode]=useState('');
   const [search,setSearch]=useState('');
   const [selected,setSelected]=useState<Shared|null>(null);
+  const [showDamage,setShowDamage]=useState(false);
   const now=useNow();
   const active=trips.data?.current;
   const names=(id?:string)=>catalog.data?.points.find(p=>p.id===id)?.name??id;
@@ -276,6 +284,12 @@ export function Mobility() {
     else if(result.state==='UNKNOWN') action.setMessage('El estado es incierto. Consulta el dispositivo antes de intentar otra maniobra.');
     else if(result.fault) action.setMessage('El dispositivo rechazó la maniobra. Revisa la reserva.');
   });}
+  function reserve(vehicle:Shared) {
+    if(!active) return;
+    void action.run<Reservation>('shared-mobility/reserve',{vehicleId:vehicle.id,tripId:active.id},result=>{
+      action.setMessage(result.state==='RESERVED'?'Reserva confirmada. La unidad queda reservada para tu viaje.':'La reserva quedó en estado '+result.state+'.');
+    });
+  }
   return <div className="mobility-page">
     <PageHeader section="Ciudadanía" title="Movilidad compartida" description="Encuentra una bicicleta o scooter disponible">
       <span className="lab-label mobility-env"><ShieldCheck size={16}/> Entorno de demostración · Sin integración con dispositivos reales</span>
@@ -286,6 +300,17 @@ export function Mobility() {
       const available=filtered.filter(vehicle=>vehicle.state==='AVAILABLE').length;
       const currentReservation=data.reservations.find(reservation=>activeReservationStates.includes(reservation.state))??null;
       const remaining=currentReservation?Math.max(0,Date.parse(currentReservation.expiresAt)-now):0;
+      const selectedLive=selected?data.vehicles.find(vehicle=>vehicle.id===selected.id)??selected:null;
+      const referenceId=active?.option?.legs[0]?.from??'central';
+      const reference=catalog.data?.points.find(point=>point.id===referenceId);
+      const selectedPoint=selectedLive?(selectedLive.lat!==undefined&&selectedLive.lon!==undefined?{lat:selectedLive.lat,lon:selectedLive.lon}:catalog.data?.points.find(point=>point.id===selectedLive.station)):undefined;
+      const walkDistance=selectedPoint&&reference?distanceM(reference,selectedPoint):undefined;
+      const fareLeg=active?.option?.legs.find(leg=>leg.mode===selectedLive?.mode&&leg.from===selectedLive?.station);
+      const baseFare=fareLeg?.price??(selectedLive?.mode==='scooter'?300:200);
+      const startFee=Math.min(100,baseFare);
+      const perMinute=Math.max(0,Math.round((baseFare-startFee)/10));
+      const totalFare=startFee+perMinute*10;
+      const canReserve=Boolean(active&&active.status==='ACTIVE'&&!active.sharedPermit&&selectedLive?.state==='AVAILABLE');
       return <div className="mobility-grid">
       <section className="mobility-col mobility-fleet" aria-label="Unidades disponibles">
         <Panel title="Flota compartida" description="Disponibilidad confirmada por el servicio.">
@@ -324,13 +349,55 @@ export function Mobility() {
         </Panel>
       </section>
       <aside className="mobility-col mobility-detail" aria-label="Detalle de la unidad">
-        <Panel title={selected?.name??'Detalle de la unidad'} description={selected?'Revisa los datos de la unidad y el tramo asociado.':'Selecciona una unidad para ver su ficha.'}>
-          <div className="content-pad">
-            {selected&&<div className="review-strip"><div><small>Estación</small><strong>{selected.stationName}</strong></div><div><small>Proveedor</small><strong>{selected.organization}</strong></div></div>}
-            {selected&&active?.status==='ACTIVE'&&!active.sharedPermit&&<Confirm label="Confirmar reserva" title={'Reservar '+selected.name} onConfirm={()=>void action.run('shared-mobility/reserve',{vehicleId:selected.id,tripId:active.id})} disabled={action.pending||data.vehicles.find(v=>v.id===selected.id)?.state!=='AVAILABLE'}><p>La reserva dura hasta ocho minutos y debe coincidir con la estación y el modo de un tramo del viaje activo.</p>
-              <p>Tarifa del tramo {formatMoney(active.option?.legs.find(l=>l.mode===selected.mode&&l.from===selected.station)?.price??0)} si la unidad coincide con el itinerario.</p></Confirm>}
-            {!selected&&<Empty title="Selecciona una unidad">Elige una bicicleta o scooter de la lista o del mapa.</Empty>}
-          </div>
+        <Panel title="Detalle de la unidad" description="Revisa la ficha antes de reservar." className="mobility-detail-panel">
+          {selectedLive?<div className="content-pad">
+            <div className="detail-hero">
+              <div className="fleet-code"><strong>{selectedLive.id}</strong><small>{providerLabel(selectedLive.organization)} · {selectedLive.stationName}</small></div>
+              {selectedLive.state==='AVAILABLE'?<span className="badge success"><i/>Disponible</span>:<Badge state={selectedLive.state}/>}
+            </div>
+            <div className="detail-battery">
+              <div className="battery-label"><span><Battery size={15}/> Batería</span><strong>{selectedLive.battery}%</strong></div>
+              <div className="battery-track"><div className={'battery-fill '+batteryTone(selectedLive.battery)} style={{width:Math.max(0,Math.min(100,selectedLive.battery))+'%'}}/></div>
+            </div>
+            <div className="detail-specs">
+              <div className="detail-spec"><small>Ubicación</small><strong>{selectedLive.stationName}</strong><span>{walkDistance!==undefined?Math.round(walkDistance)+' m · '+Math.max(1,Math.round(walkDistance/75))+' min a pie':'Distancia no disponible'}</span></div>
+              <div className="detail-spec"><small>Velocidad máxima</small><strong>{maxSpeed(selectedLive.mode)} km/h</strong><span>{modeNames[selectedLive.mode]??selectedLive.mode}</span></div>
+            </div>
+            <div className="fare-breakdown" aria-label="Tarifa desglosada">
+              <div className="fare-line"><span>Inicio</span><strong>{formatMoney(startFee)}</strong></div>
+              <div className="fare-line"><span>Costo por minuto</span><strong>{formatMoney(perMinute)} × 10 min</strong></div>
+              <div className="fare-line fare-total"><span>Total estimado</span><strong>{formatMoney(totalFare)}</strong></div>
+            </div>
+            <div className="detail-actions">
+              <Confirm label="Revisar reserva" confirmLabel="Confirmar reserva" title="Confirma tu reserva" className="booking-dialog" disabled={!canReserve||action.pending} onConfirm={()=>reserve(selectedLive)}>
+                <div className="booking-summary">
+                  <div className="booking-vehicle">
+                    <div><strong>{selectedLive.id}</strong><small>{providerLabel(selectedLive.organization)} · {selectedLive.stationName}</small></div>
+                    {selectedLive.state==='AVAILABLE'?<span className="badge success"><i/>Disponible</span>:<Badge state={selectedLive.state}/>}
+                  </div>
+                  <div className="booking-meta">
+                    <div><small>Tarifa de inicio</small><strong>{formatMoney(startFee)}</strong></div>
+                    <div><small>Costo por minuto</small><strong>{formatMoney(perMinute)}</strong></div>
+                    <div><small>Tiempo estimado</small><strong>10 min</strong></div>
+                    <div><small>Saldo disponible</small><strong>{wallet.data?formatMoney(wallet.data.available):'—'}</strong></div>
+                  </div>
+                  <div className="fare-breakdown">
+                    <div className="fare-line"><span>Inicio</span><strong>{formatMoney(startFee)}</strong></div>
+                    <div className="fare-line"><span>{formatMoney(perMinute)} × 10 min</span><strong>{formatMoney(perMinute*10)}</strong></div>
+                    <div className="fare-line fare-total"><span>Costo total</span><strong>{formatMoney(totalFare)}</strong></div>
+                  </div>
+                  <ul className="booking-conditions">
+                    <li><Check size={16}/> Duración estimada de uso: 10 min</li>
+                    <li><Check size={16}/> Desbloqueo confirmado por el dispositivo IoT</li>
+                    <li><Check size={16}/> Zona permitida: estación del itinerario activo</li>
+                  </ul>
+                </div>
+              </Confirm>
+              <button type="button" className="button secondary" onClick={()=>setShowDamage(value=>!value)}><TriangleAlert size={16}/> Reportar daños</button>
+            </div>
+            {!active&&<p className="small">Para reservar necesitas un viaje activo con un tramo compartido. <NavLink className="text-button" to="/app/mapa">Planificar viaje</NavLink></p>}
+            {showDamage&&<div className="detail-panel"><DamageForm vehicleId={selectedLive.id}/></div>}
+          </div>:<Empty title="Selecciona una unidad">Elige una bicicleta o scooter de la lista o del mapa para ver su ficha.</Empty>}
         </Panel>
       </aside>
     </div>;}}</Feed>

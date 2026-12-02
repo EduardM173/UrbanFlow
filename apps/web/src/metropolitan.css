@@ -199,6 +199,35 @@
 .reservation-head small { display:block; color:#64748b; font-size:12px; }
 .reservation-timer { display:inline-flex; align-items:center; gap:6px; width:max-content; max-width:100%; padding:6px 10px; border-radius:8px; background:#eef4ff; color:#0f2537; font-weight:700; font-variant-numeric:tabular-nums; font-size:13px; }
 .reservation-timer.urgent { background:#fee2e2; color:#b91c1c; }
+.mobility-detail-panel .content-pad { display:grid; gap:13px; }
+.detail-hero { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.detail-hero .fleet-code strong { font-size:22px; }
+.detail-battery { display:grid; gap:6px; }
+.detail-specs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.detail-spec { display:grid; gap:3px; min-width:0; padding:10px; border:1px solid #e3e8ef; border-radius:9px; background:#fbfcfe; }
+.detail-spec small { color:#64748b; font-size:11px; }
+.detail-spec strong { color:#0f2537; font-size:14px; }
+.detail-spec span { color:#64748b; font-size:11px; }
+.fare-breakdown { border:1px solid #e3e8ef; border-radius:9px; overflow:hidden; background:#fff; }
+.fare-line { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; font-size:13px; color:#334155; border-bottom:1px solid #eef2f7; }
+.fare-line:last-child { border-bottom:0; }
+.fare-line strong { color:#0f2537; }
+.fare-line.fare-total { background:#f4f6f9; font-weight:700; }
+.detail-actions { display:grid; gap:8px; }
+.detail-actions .button { width:100%; }
+.detail-actions .button.primary { background:#1d63dc; }
+.booking-dialog { width:min(560px,calc(100vw - 28px)); }
+.booking-summary { display:grid; gap:12px; color:#334155; }
+.booking-vehicle { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; padding:12px; border:1px solid #e3e8ef; border-radius:9px; background:#fbfcfe; }
+.booking-vehicle strong { color:#0f2537; font-size:16px; }
+.booking-vehicle small { display:block; color:#64748b; font-size:12px; }
+.booking-meta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.booking-meta>div { display:grid; gap:2px; padding:9px 11px; border:1px solid #e3e8ef; border-radius:8px; background:#fff; }
+.booking-meta small { color:#64748b; font-size:11px; }
+.booking-meta strong { color:#0f2537; font-size:14px; }
+.booking-conditions { display:grid; gap:7px; margin:0; padding:12px; list-style:none; border-radius:9px; background:#f4f6f9; }
+.booking-conditions li { display:flex; align-items:flex-start; gap:7px; font-size:13px; color:#334155; }
+.booking-conditions svg { color:#16a34a; margin-top:1px; }
 @media (max-width:1279px) {
   .mobility-grid { grid-template-columns:minmax(260px,300px) minmax(0,1fr); }
   .mobility-detail { grid-column:1/-1; }

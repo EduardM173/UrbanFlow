@@ -58,14 +58,14 @@ export function Feed<T>({feed,children}:{feed:UseQueryResult<T,APIError>;childre
   if(feed.isError&&!feed.data) return <div className="callout danger" role="alert"><AlertCircle/><div><strong>{feed.error.message}</strong><button className="text-button" onClick={()=>void feed.refetch()}>Reintentar</button></div></div>;
   return <>{feed.isError&&<div className="callout warning"><Clock3/> No se pudo actualizar la información.</div>}{children(feed.data as T)}</>;
 }
-export function Confirm({label,title,children,onConfirm,disabled=false,secondary=false,danger=false}:{
-  label:string;title:string;children:ReactNode;onConfirm:()=>void;disabled?:boolean;secondary?:boolean;danger?:boolean;
+export function Confirm({label,confirmLabel,title,children,onConfirm,disabled=false,secondary=false,danger=false,className=''}:{
+  label:string;confirmLabel?:string;title:string;children:ReactNode;onConfirm:()=>void;disabled?:boolean;secondary?:boolean;danger?:boolean;className?:string;
 }) {
   return <Alert.Root><Alert.Trigger asChild><button type="button" disabled={disabled} className={secondary?'button secondary':'button primary'}>{label}</button></Alert.Trigger>
-    <Alert.Portal><Alert.Overlay className="dialog-overlay"/><Alert.Content className="dialog">
+    <Alert.Portal><Alert.Overlay className="dialog-overlay"/><Alert.Content className={'dialog '+className}>
       <Alert.Title>{title}</Alert.Title><Alert.Description asChild><div className="dialog-description">{children}</div></Alert.Description>
       <div className="actions"><Alert.Cancel asChild><button className="button secondary">Volver</button></Alert.Cancel>
-      <Alert.Action asChild><button className={'button '+(danger?'destructive':'primary')} onClick={onConfirm}>{label}</button></Alert.Action></div>
+      <Alert.Action asChild><button className={'button '+(danger?'destructive':'primary')} onClick={onConfirm}>{confirmLabel??label}</button></Alert.Action></div>
     </Alert.Content></Alert.Portal></Alert.Root>;
 }
 export function Row({title,detail,children}:{title:ReactNode;detail?:ReactNode;children?:ReactNode}) {
