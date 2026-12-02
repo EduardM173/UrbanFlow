@@ -7,21 +7,23 @@ import {zodResolver} from '@hookform/resolvers/zod';
 import {z} from 'zod';
 import {io} from 'socket.io-client';
 import {Toaster,toast} from 'sonner';
-import {Activity,BarChart3,Bell,Bike,Bus,ChevronDown,Coins,Eye,EyeOff,LockKeyhole,LogOut,Mail,Menu,Route as RouteIcon,Settings,ShieldCheck,UserRound,Wallet,Wifi,WifiOff,X,type LucideIcon} from 'lucide-react';
-import {api,formatMoney,labels,useAction,useFeed,type Actor} from './api';
+import {Activity,BarChart3,Bell,Bike,Bus,ChevronDown,Clock3,Coins,Eye,EyeOff,Info,Layers,LockKeyhole,LogOut,Mail,Menu,Route as RouteIcon,Settings,ShieldCheck,UserRound,Users,Wallet,Wifi,WifiOff,X,type LucideIcon} from 'lucide-react';
+import {api,dateTime,formatMoney,labels,useAction,useFeed,type Actor} from './api';
 import {Brand,Empty,ErrorSummary,Feedback,Field,Form,PageHeader,Panel} from './ui';
 import {Mobility,Planner,Profile,TripsScreen,Wallet as WalletScreen} from './citizen';
-import {Admin,Driver,Finance,Notices,Provider,Traffic} from './operations';
+import {Driver,Finance,Notices,Provider,Traffic} from './operations';
+import {AdminOrganizations,AdminRoles,AdminSettings,AdminUsers} from './admin';
 import '@fontsource-variable/inter';
 import './styles.css';
 import './metropolitan.css';
+import './admin.css';
 
 const query=new QueryClient({defaultOptions:{queries:{staleTime:2000,refetchOnWindowFocus:true}}});
 const Indicators=lazy(()=>import('./municipal').then(module=>({default:module.Indicators})));
 const Audit=lazy(()=>import('./municipal').then(module=>({default:module.Audit})));
 const Tariffs=lazy(()=>import('./municipal').then(module=>({default:module.Tariffs})));
 const home:Record<string,string>={citizen:'/app/mapa',driver:'/conductor/servicio',traffic:'/trafico/centro',provider:'/proveedor/flota',
-  authority:'/municipal/indicadores',analyst:'/municipal/indicadores',finance:'/finanzas/conciliacion',auditor:'/auditoria/eventos',admin:'/admin/configuracion'};
+  authority:'/municipal/indicadores',analyst:'/municipal/indicadores',finance:'/finanzas/conciliacion',auditor:'/auditoria/eventos',admin:'/admin/usuarios'};
 type NavItem={to:string;label:string;icon:LucideIcon};
 const mapNav:NavItem={to:'/app/mapa',label:'Planificador de viajes',icon:RouteIcon};
 const noticeNav:NavItem={to:'/avisos',label:'Notificaciones',icon:Bell};
@@ -35,7 +37,8 @@ const nav:Record<string,NavItem[]>={
   analyst:[{to:home.analyst,label:'Indicadores',icon:BarChart3}],
   finance:[{to:home.finance,label:'Conciliación',icon:Wallet}],
   auditor:[{to:home.auditor,label:'Registro regulatorio',icon:ShieldCheck},{to:'/municipal/tarifas',label:'Tarifas',icon:Coins}],
-  admin:[{to:home.admin,label:'Configuración',icon:Settings}],
+  admin:[{to:home.admin,label:'Usuarios y accesos',icon:Users},{to:'/admin/roles',label:'Roles y permisos',icon:ShieldCheck},{to:'/admin/organizaciones',label:'Organizaciones',icon:Layers},
+    {to:'/admin/configuracion',label:'Configuración',icon:Settings}],
 };
 function useRealtime(actor?:Actor) {
   const client=useQueryClient();
@@ -60,9 +63,13 @@ function Shell({actor,children}:{actor?:Actor;children:ReactNode}) {
   const [expanded,setExpanded]=useState(false);
   const [account,setAccount]=useState(false);
   const [logging,setLogging]=useState(false);
+  const [updated,setUpdated]=useState(()=>new Date());
   const items=actor?nav[actor.role]??[]:[mapNav];
   const canReadNotices=items.some(item=>item.to===noticeNav.to);
   useEffect(()=>{setExpanded(false);setAccount(false);},[location.pathname]);
+  useEffect(()=>client.getQueryCache().subscribe(event=>{
+    if(event.type==='updated'&&event.action.type==='success') setUpdated(prev=>{const now=new Date();return now.getTime()-prev.getTime()<60000&&now.getMinutes()===prev.getMinutes()?prev:now;});
+  }),[client]);
   async function logout() {
     setLogging(true);
     try {
@@ -84,12 +91,14 @@ function Shell({actor,children}:{actor?:Actor;children:ReactNode}) {
     <div className="shell-main">
       <header className="topbar">
         <div className="topbar-context"><button className="icon-button menu-toggle" aria-label={expanded?'Cerrar menú':'Abrir menú'} aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?<X/>:<Menu/>}</button>
-          <Link className="brand-link topbar-brand" to={actor?home[actor.role]:'/app/mapa'}><Brand/></Link></div>
+          <Link className="brand-link topbar-brand" to={actor?home[actor.role]:'/app/mapa'}><Brand/></Link>
+          <span className="topbar-env"><Info size={16}/><span>Entorno de demostración</span></span></div>
         <div className="topbar-right">
+          <span className="topbar-updated"><Clock3 size={17}/><span>Última actualización: {dateTime(updated.toISOString())}</span></span>
           <span className={'connection '+(connected&&online?'online':'offline')} role="status">{connected&&online?<Wifi size={15}/>:<WifiOff size={15}/>}<span>{!online?'Sin conexión':connected?'En línea':'Actualización por consulta'}</span></span>
           {canReadNotices&&<Link to={noticeNav.to} className="icon-button topbar-notice" aria-label="Notificaciones"><Bell size={20}/></Link>}
           {actor?<div className="account"><button type="button" className="account-button" aria-expanded={account} aria-label="Menú de cuenta" onClick={()=>setAccount(v=>!v)}><span className="avatar"><UserRound size={19}/></span>
-            <span className="account-text"><strong>{actor.role==='citizen'?'Ciudadano':labels[actor.role]}</strong></span><ChevronDown size={16}/></button>
+            <span className="account-text"><strong>{actor.role==='citizen'?'Ciudadano':actor.role==='admin'?'Administrador del sistema':labels[actor.role]}</strong></span><ChevronDown size={16}/></button>
             {account&&<div className="account-menu"><div className="account-identity">{actor.name}</div><button type="button" onClick={()=>void logout()} disabled={logging}><LogOut size={16}/> Cerrar sesión</button></div>}</div>:
             <Link className="button secondary" to="/ingresar">Iniciar sesión</Link>}
         </div>
@@ -170,7 +179,10 @@ function App() {
     <Route path="/municipal/indicadores" element={guarded(['authority','analyst'],()=> <Indicators/>)}/>
     <Route path="/municipal/tarifas" element={guarded(['authority','auditor'],user=> <Tariffs actor={user}/>)}/>
     <Route path="/finanzas/conciliacion" element={guarded(['finance'],()=> <Finance format={formatMoney}/>)}/>
-    <Route path="/admin/configuracion" element={guarded(['admin'],()=> <Admin/>)}/>
+    <Route path="/admin/usuarios" element={guarded(['admin'],user=> <AdminUsers actor={user}/>)}/>
+    <Route path="/admin/roles" element={guarded(['admin'],()=> <AdminRoles/>)}/>
+    <Route path="/admin/organizaciones" element={guarded(['admin'],()=> <AdminOrganizations/>)}/>
+    <Route path="/admin/configuracion" element={guarded(['admin'],()=> <AdminSettings/>)}/>
     <Route path="/auditoria/eventos" element={guarded(['auditor'],()=> <Audit/>)}/>
     <Route path="/avisos" element={guarded(['citizen','driver','traffic'],user=> <Notices driver={user.role==='driver'}/>)}/>
     <Route path="*" element={<Shell actor={actor}><PageHeader title="Página no encontrada" description="Revisa el enlace o vuelve a tu inicio."/><Link className="button primary" to={actor?home[actor.role]:'/app/mapa'}><RouteIcon size={18}/> Volver al inicio</Link></Shell>}/>
