@@ -147,7 +147,7 @@ try:
     for handle, label in (
         ('conductor', 'Mi servicio'), ('trafico', 'Centro de tráfico'), ('proveedor', 'Mi flota'),
         ('autoridad', 'Indicadores de movilidad'), ('analista', 'Indicadores de movilidad'),
-        ('finanzas', 'Conciliación de pagos'), ('admin', 'Configuración y accesos'),
+        ('finanzas', 'Conciliación de pagos'), ('admin', 'Administración del sistema'),
     ):
         logout()
         sign_in(handle)
