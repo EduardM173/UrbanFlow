@@ -4,11 +4,22 @@ import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {z} from 'zod';
 import {QRCodeSVG} from 'qrcode.react';
+<<<<<<< HEAD
+import {ArrowDownUp,ArrowRight,Bell,Bike,Bus,CarFront,Check,ChevronRight,Clock3,Coins,Footprints,Info,Leaf,LocateFixed,MapPin,Route as RouteIcon,ScanLine,Search,TrainFront,TriangleAlert,UserRound,Wallet as WalletIcon,Zap} from 'lucide-react';
+import {api,dateTime,download,formatMoney,localTime,modeNames,useAction,useFeed,type Actor} from './api';
+import {Badge,Confirm,Empty,ErrorSummary,Feedback,Feed,Field,Form,PageHeader,Panel,Row} from './ui';
+import {MapPanel,Mode,type Link,type Point,type Vehicle} from './map';
+import './profile.css';
+=======
 import {ArrowDownUp,ArrowRight,Battery,Bike,Bus,CarFront,Check,ChevronRight,Clock3,Coins,Footprints,LayoutGrid,Leaf,LocateFixed,MapPin,Route as RouteIcon,ScanLine,Search,ShieldCheck,TrainFront,TriangleAlert,Wallet as WalletIcon,Zap} from 'lucide-react';
 import {api,dateTime,download,formatMoney,localTime,modeNames,useAction,useFeed,type Actor} from './api';
 import {Badge,Confirm,Empty,ErrorSummary,Feedback,Feed,Field,Form,PageHeader,Panel,Row} from './ui';
 import {MapPanel,MobilityMap,Mode,type Link,type Point,type Vehicle} from './map';
+<<<<<<< HEAD
+>>>>>>> befad35ea62a422215e477159b9ea476a73d7323
+=======
 import {RecentTopupsPanel,type WalletData} from './topup';
+>>>>>>> 57a39574fb07627b3fada90e39d4fab7e0ffa59c
 
 export type Catalog={points:Point[];links:Link[];source:string};
 export type Live={vehicles:Vehicle[];arrivals:{serviceId:string;stopId:string;observedAt:string;mode:string;delaySec:number}[];asOf:string;freshSeconds:number};
@@ -273,11 +284,13 @@ export function Mobility() {
   const action=useAction();
   const [station,setStation]=useState('');
   const [mode,setMode]=useState('');
-  const [search,setSearch]=useState('');
   const [selected,setSelected]=useState<Shared|null>(null);
+<<<<<<< HEAD
+=======
   const [showDamage,setShowDamage]=useState(false);
   const now=useNow();
   useEffect(()=>{if(!selected&&feed.data?.vehicles[0]) setSelected(feed.data.vehicles[0]);},[feed.data,selected]);
+>>>>>>> befad35ea62a422215e477159b9ea476a73d7323
   const active=trips.data?.current;
   const names=(id?:string)=>catalog.data?.points.find(p=>p.id===id)?.name??id;
   function device(r:Reservation,command:string) {void action.run<Reservation>('shared-mobility/use',{reservationId:r.id,action:command,station:command==='LOCK'?station:undefined},result=>{
@@ -286,6 +299,37 @@ export function Mobility() {
     else if(result.state==='UNKNOWN') action.setMessage('El estado es incierto. Consulta el dispositivo antes de intentar otra maniobra.');
     else if(result.fault) action.setMessage('El dispositivo rechazó la maniobra. Revisa la reserva.');
   });}
+<<<<<<< HEAD
+  return <>
+    <PageHeader section="Ciudadanía" title="Movilidad compartida" description="Consulta estaciones, reserva una unidad y verifica la devolución desde tu viaje."/>
+    <Feed feed={feed}>{data=><div className="split-grid">
+      <Panel title="Unidades de la red" description="La disponibilidad cambia al confirmar cada reserva.">
+        <div className="filter-bar"><Field id="scope-mode" label="Modo"><select id="scope-mode" value={mode} onChange={e=>setMode(e.target.value)}><option value="">Todos</option><option value="scooter">Scooter</option><option value="bicycle">Bicicleta</option></select></Field></div>
+        <div className="rows">{data.vehicles.filter(v=>!mode||v.mode===mode).map(vehicle=><Row key={vehicle.id} title={vehicle.name}
+          detail={<><Mode mode={vehicle.mode}/> · {vehicle.stationName} · {vehicle.battery}% batería</>}><Badge state={vehicle.state}/><button type="button" className="button secondary" onClick={()=>setSelected(vehicle)}>Ver unidad</button></Row>)}</div>
+      </Panel>
+      <Panel title={selected?.name??'Mi reserva'} description={selected?'Revisa los datos de la unidad y el tramo asociado.':'Estado confirmado por el servicio compartido.'}>
+        <div className="content-pad">
+          {selected&&<div className="review-strip"><div><small>Estación</small><strong>{selected.stationName}</strong></div><div><small>Proveedor</small><strong>{selected.organization}</strong></div></div>}
+          {selected&&active?.status==='ACTIVE'&&!active.sharedPermit&&<Confirm label="Confirmar reserva" title={'Reservar '+selected.name} onConfirm={()=>void action.run('shared-mobility/reserve',{vehicleId:selected.id,tripId:active.id})} disabled={action.pending||data.vehicles.find(v=>v.id===selected.id)?.state!=='AVAILABLE'}><p>La reserva dura hasta ocho minutos y debe coincidir con la estación y el modo de un tramo del viaje activo.</p>
+            <p>Tarifa del tramo {formatMoney(active.option?.legs.find(l=>l.mode===selected.mode&&l.from===selected.station)?.price??0)} si la unidad coincide con el itinerario.</p></Confirm>}
+          {!active&&<p><NavLink className="text-button" to="/app/mapa">Planifica e inicia un viaje con un tramo compartido.</NavLink></p>}
+          {data.reservations.filter(r=>['RESERVED','RESERVE_PENDING','IN_USE','UNKNOWN','LOCK_PENDING','UNLOCK_PENDING','RETURNED'].includes(r.state)).slice(0,5).map(r=><div className="reservation" key={r.id}>
+            <Row title={r.vehicleId} detail={<>Vigencia {localTime(r.expiresAt)} · Destino {names(r.destination)??'Pendiente'}</>}><Badge state={r.state}/></Row>
+            {r.state==='RESERVED'&&<div className="actions"><button className="button primary" disabled={action.pending} onClick={()=>device(r,'UNLOCK')}>Solicitar desbloqueo</button>
+              <Confirm label="Cancelar reserva" secondary title="Liberar la unidad reservada" disabled={action.pending} onConfirm={()=>void action.run('shared-mobility/cancel',{reservationId:r.id})}><p>La unidad volverá al inventario si está en condiciones de operar.</p></Confirm></div>}
+            {r.state==='IN_USE'&&<><Field id="return-station" label="Estación de devolución"><select id="return-station" value={station} onChange={e=>setStation(e.target.value)}><option value="">Selecciona estación</option>{catalog.data?.points.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+              <button className="button primary" disabled={action.pending||!station} onClick={()=>device(r,'LOCK')}>Solicitar bloqueo y devolver</button></>}
+            {['UNKNOWN','LOCK_PENDING','UNLOCK_PENDING'].includes(r.state)&&<button className="button secondary" disabled={action.pending} onClick={()=>device(r,'CHECK')}>Consultar estado del dispositivo</button>}
+            {['IN_USE','RETURNED'].includes(r.state)&&<details className="settings"><summary>Reportar daño</summary><div className="detail-body"><DamageForm vehicleId={r.vehicleId}/></div></details>}
+          </div>)}
+          {!selected&&data.reservations.length===0&&active&&<Empty title="Sin reservas activas">Selecciona una unidad que coincida con tu itinerario.</Empty>}
+          <Feedback action={action}/>
+        </div>
+      </Panel>
+    </div>}</Feed>
+  </>;
+=======
   function reserve(vehicle:Shared) {
     if(!active) return;
     void action.run<Reservation>('shared-mobility/reserve',{vehicleId:vehicle.id,tripId:active.id},result=>{
@@ -404,8 +448,15 @@ export function Mobility() {
       </aside>
     </div>;}}</Feed>
   </div>;
+>>>>>>> befad35ea62a422215e477159b9ea476a73d7323
 }
 export function Wallet() {
+<<<<<<< HEAD
+  const feed=useFeed<{available:number}>('payments/wallet',5000);
+  return <><PageHeader section="Ciudadanía" title="Pagos y recibos" description="Consulta tu saldo de laboratorio y el resultado de cada liquidación."/>
+    <div className="mini-stats"><Panel title="Saldo disponible"><div className="content-pad"><Feed feed={feed}>{data=><strong className="big-number"><WalletIcon/> {formatMoney(data.available)}</strong>}</Feed></div></Panel>
+    <Panel title="Canales de validación"><div className="content-pad"><p>App, QR y NFC usan el mismo viaje y el mismo saldo.</p><NavLink className="button secondary" to="/app/viajes">Ver recibos e historial</NavLink></div></Panel></div></>;
+=======
   const feed=useFeed<WalletData>('payments/wallet',5000);
   const trips=useFeed<Trips>(tripsPath,4000);
   const active=trips.data?.current;
@@ -418,9 +469,37 @@ export function Wallet() {
     <RecentTopupsPanel topups={feed.data?.topups}/>
     <Panel title="Historial de viajes"><div className="table-scroll"><table><thead><tr><th>Fecha</th><th>Transporte utilizado</th><th>Referencia</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{trips.data?.history.map(trip=><tr key={trip.id}><td>{dateTime(trip.closedAt??trip.startedAt)}</td><td><div className="payment-route">{trip.verified.map((v,i)=><TravelIcon key={i} mode={v.mode}/>)}</div></td><td>{trip.receipt??trip.id}</td><td>{formatMoney(trip.actual)}</td><td><Badge state={trip.funds}/></td><td>{trip.receipt&&<button className="button secondary" onClick={()=>download('urbanflow-recibo-'+trip.id,{referencia:trip.receipt,importe:trip.actual,moneda:'BOB',tramos:trip.verified})}>Ver recibo</button>}</td></tr>)}</tbody></table>{!trips.data?.history.length&&<Empty title="Tu historial está vacío">Aquí aparecerán los viajes cerrados y sus recibos.</Empty>}</div></Panel>
   </div>;
+>>>>>>> 57a39574fb07627b3fada90e39d4fab7e0ffa59c
 }
 export function Profile({actor}:{actor:Actor}) {
-  return <><PageHeader section="Ciudadanía" title="Perfil y privacidad" description="Revisa tu cuenta y controla los permisos de tu viaje."/>
-    <div className="split-grid"><Panel title="Mi cuenta"><div className="rows"><Row title={actor.name} detail="Perfil de ciudadanía"><Badge state="enabled"/></Row></div></Panel>
-      <Panel title="Ubicación y avisos"><div className="content-pad"><p>La ubicación personal es opcional y solo se captura si la activas durante un viaje. Puedes revocarla desde el recorrido.</p><div className="actions"><NavLink className="button secondary" to="/app/viajes">Administrar ubicación</NavLink><NavLink className="button secondary" to="/avisos">Administrar avisos</NavLink></div></div></Panel></div></>;
+  const initials=actor.name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]?.toUpperCase()).join('');
+  const shortcuts=[{to:'/app/viajes',icon:Bus,title:'Mi viaje',text:'Consulta tu viaje en curso y tu historial.'},
+    {to:'/app/movilidad',icon:Bike,title:'Movilidad compartida',text:'Reservas de bicicletas y scooters.'},
+    {to:'/app/pagos',icon:WalletIcon,title:'Pagos',text:'Saldo, cargos y recibos de tus viajes.'}];
+  return <div className="admin-page profile-page">
+    <header className="admin-head"><span className="admin-head-icon"><UserRound size={28}/></span><div><h1>Perfil y privacidad</h1><p>Revisa tu cuenta y controla los permisos de tu viaje.</p></div></header>
+    <div className="profile-grid">
+      <section className="admin-card detail-card" aria-label="Mi cuenta">
+        <header className="detail-head"><span className="detail-avatar">{initials||<UserRound size={22}/>}</span><div><h2>{actor.name}</h2><p>Perfil de ciudadanía</p></div><Badge state="enabled"/></header>
+        <dl className="detail-list">
+          <div><dt>Rol</dt><dd>Ciudadanía</dd></div>
+          <div><dt>Organización</dt><dd>Acceso público</dd></div>
+          <div><dt>Estado de acceso</dt><dd><Badge state="enabled"/></dd></div>
+          <div><dt>Zona horaria</dt><dd>Hora de Bolivia (La Paz)</dd></div>
+        </dl>
+      </section>
+      <section className="admin-card" aria-label="Ubicación y avisos">
+        <header className="admin-card-head"><h2>Ubicación y avisos</h2></header>
+        <ul className="privacy-list">
+          <li><span className="kpi-icon blue"><LocateFixed size={20}/></span><div><strong>Ubicación personal</strong><p>Es opcional y solo se captura si la activas durante un viaje. Puedes revocarla desde el recorrido.</p></div>
+            <NavLink className="button secondary" to="/app/viajes">Administrar ubicación</NavLink></li>
+          <li><span className="kpi-icon amber"><Bell size={20}/></span><div><strong>Avisos de movilidad</strong><p>Revisa las notificaciones sobre tus viajes y la red.</p></div>
+            <NavLink className="button secondary" to="/avisos">Administrar avisos</NavLink></li>
+        </ul>
+      </section>
+    </div>
+    <nav className="shortcut-grid" aria-label="Accesos rápidos">{shortcuts.map(({to,icon:Icon,title,text})=><NavLink key={to} to={to} className="shortcut">
+      <span className="kpi-icon blue"><Icon size={20}/></span><div><strong>{title}</strong><small>{text}</small></div><ChevronRight size={18}/></NavLink>)}</nav>
+    <aside className="gov-note" role="note"><Info size={19}/><p><strong>Tu privacidad:</strong> UrbanFlow solo usa tu ubicación mientras un viaje está activo y con tu permiso. Todos los datos de este entorno son sintéticos.</p></aside>
+  </div>;
 }
