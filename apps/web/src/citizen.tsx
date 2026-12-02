@@ -15,7 +15,11 @@ import {ArrowDownUp,ArrowRight,Battery,Bike,Bus,CarFront,Check,ChevronRight,Cloc
 import {api,dateTime,download,formatMoney,localTime,modeNames,useAction,useFeed,type Actor} from './api';
 import {Badge,Confirm,Empty,ErrorSummary,Feedback,Feed,Field,Form,PageHeader,Panel,Row} from './ui';
 import {MapPanel,MobilityMap,Mode,type Link,type Point,type Vehicle} from './map';
+<<<<<<< HEAD
 >>>>>>> befad35ea62a422215e477159b9ea476a73d7323
+=======
+import {RecentTopupsPanel,type WalletData} from './topup';
+>>>>>>> 57a39574fb07627b3fada90e39d4fab7e0ffa59c
 
 export type Catalog={points:Point[];links:Link[];source:string};
 export type Live={vehicles:Vehicle[];arrivals:{serviceId:string;stopId:string;observedAt:string;mode:string;delaySec:number}[];asOf:string;freshSeconds:number};
@@ -447,10 +451,25 @@ export function Mobility() {
 >>>>>>> befad35ea62a422215e477159b9ea476a73d7323
 }
 export function Wallet() {
+<<<<<<< HEAD
   const feed=useFeed<{available:number}>('payments/wallet',5000);
   return <><PageHeader section="Ciudadanía" title="Pagos y recibos" description="Consulta tu saldo de laboratorio y el resultado de cada liquidación."/>
     <div className="mini-stats"><Panel title="Saldo disponible"><div className="content-pad"><Feed feed={feed}>{data=><strong className="big-number"><WalletIcon/> {formatMoney(data.available)}</strong>}</Feed></div></Panel>
     <Panel title="Canales de validación"><div className="content-pad"><p>App, QR y NFC usan el mismo viaje y el mismo saldo.</p><NavLink className="button secondary" to="/app/viajes">Ver recibos e historial</NavLink></div></Panel></div></>;
+=======
+  const feed=useFeed<WalletData>('payments/wallet',5000);
+  const trips=useFeed<Trips>(tripsPath,4000);
+  const active=trips.data?.current;
+  const held=Math.max(feed.data?.reserved??0,active?.funds==='AUTHORIZED'?active.estimated:0);
+  return <div className="wallet-page"><h1 className="sr-only">Billetera y pago unificado</h1>
+    <p className="callout info">Entorno de demostración · Sin dinero real.</p>
+    <div className="wallet-summary"><Panel className="wallet-balance"><Feed feed={feed}>{data=><><div className="balance-banner"><WalletIcon size={44}/><div>Saldo disponible<strong>{formatMoney(data.available)}</strong></div></div><div className="content-pad"><Row title="Fondos reservados"><strong>{formatMoney(held)}</strong></Row><Row title="Saldo total"><strong>{formatMoney(data.available+held)}</strong></Row><div className="uf-ext-wallet-actions"><NavLink className="button primary" to="/app/pagos/recargar">Recargar saldo</NavLink></div></div></>}</Feed></Panel>
+    <Panel title="Viaje en curso" action={active?<Badge state={active.status}/>:undefined}><div className="content-pad"><div className="payment-route">{active?.option?.legs.map((leg,i)=><span key={leg.id}><TravelIcon mode={leg.mode}/>{i<active.option!.legs.length-1&&<ArrowRight size={18}/>}</span>)??<Empty title="Sin viaje activo">Planifica un recorrido para usar tu billetera.</Empty>}</div><p className="callout warning">Reserva autorizada: {formatMoney(held)}</p><p>El cobro definitivo se realiza al finalizar el viaje según los tramos utilizados.</p></div></Panel></div>
+    <Panel title="Métodos de validación del viaje" description="Todos los métodos se vinculan a tu billetera."><div className="validation-grid">{[['NFC','Tarjeta NFC','Validación mediante lector de laboratorio'],['QR','Código QR temporal','Válido para el tramo de tu viaje'],['APP','Validación en la app','Confirma tu acceso desde el recorrido']].map(([channel,title,description])=><div className="validation-card" key={channel}><ScanLine size={32}/><div><h3>{title}</h3><p>{description}</p><NavLink className="button secondary" to="/app/viajes">{channel==='QR'?'Mostrar QR':'Validar viaje'}</NavLink></div></div>)}</div></Panel>
+    <RecentTopupsPanel topups={feed.data?.topups}/>
+    <Panel title="Historial de viajes"><div className="table-scroll"><table><thead><tr><th>Fecha</th><th>Transporte utilizado</th><th>Referencia</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{trips.data?.history.map(trip=><tr key={trip.id}><td>{dateTime(trip.closedAt??trip.startedAt)}</td><td><div className="payment-route">{trip.verified.map((v,i)=><TravelIcon key={i} mode={v.mode}/>)}</div></td><td>{trip.receipt??trip.id}</td><td>{formatMoney(trip.actual)}</td><td><Badge state={trip.funds}/></td><td>{trip.receipt&&<button className="button secondary" onClick={()=>download('urbanflow-recibo-'+trip.id,{referencia:trip.receipt,importe:trip.actual,moneda:'BOB',tramos:trip.verified})}>Ver recibo</button>}</td></tr>)}</tbody></table>{!trips.data?.history.length&&<Empty title="Tu historial está vacío">Aquí aparecerán los viajes cerrados y sus recibos.</Empty>}</div></Panel>
+  </div>;
+>>>>>>> 57a39574fb07627b3fada90e39d4fab7e0ffa59c
 }
 export function Profile({actor}:{actor:Actor}) {
   const initials=actor.name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]?.toUpperCase()).join('');

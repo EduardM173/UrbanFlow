@@ -4,6 +4,7 @@ import {defaultFare,fareValues,id,instant,legPrice,modes,money,type Fare} from '
 import {call,endpoint,ensure,has,makeService,reject,role} from '../../packages/platform/http.js';
 import {Store,iso,type StoreView} from '../../packages/platform/store.js';
 import {runBus} from '../../packages/platform/broker.js';
+import {topupEndpoints,walletSummary} from './topup.js';
 
 const db=new Store('payments');
 type Payment={tripId:string; owner:string; amount:number; captured:number; currency:'BOB'; state:string; fareVersion:number; reference?:string; updatedAt:string};
@@ -199,7 +200,8 @@ await makeService('payments',[
       return item.state==='RECONCILIATION'?complete(tx,item,0,result!):item;
     });
   }),
-  endpoint('GET','/wallet',['citizen'],undefined,async(_,ctx)=>await db.get<Wallet>('wallets',role(ctx).id)??{owner:role(ctx).id,available:10000}),
+  endpoint('GET','/wallet',['citizen'],undefined,async(_,ctx)=>walletSummary(db,role(ctx).id)),
+  ...topupEndpoints(db),
   endpoint('GET','/operations',['finance'],undefined,async()=> (await db.list<Payment>('payments')).map(({owner,...payment})=>payment)),
   endpoint('POST','/financial-callback','finance-hook',z.strictObject({tripId:id,ref:id,amount:money,currency:z.literal('BOB'),result:z.literal('CONFIRMED'),reference:id}),async data=>{
     const ref='settle-'+data.tripId;
