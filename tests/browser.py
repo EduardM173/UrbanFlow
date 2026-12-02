@@ -90,6 +90,7 @@ try:
     button('Buscar rutas').click()
     wait.until(lambda d: 'El destino debe ser distinto del origen.' in d.find_element(By.TAG_NAME, 'body').text)
     Select(by_id('destination')).select_by_value('civico')
+    driver.find_element(By.CSS_SELECTOR,'.route-via summary').click()
     Select(by_id('via')).select_by_value('museo')
     button('Buscar rutas').click()
     wait.until(lambda d: 'Detalle del itinerario' in d.find_element(By.TAG_NAME, 'body').text)
@@ -110,7 +111,7 @@ try:
         wait.until(lambda d: d.execute_script('return window.innerWidth') == width)
         button('Buscar rutas')
         assert driver.execute_script('return document.documentElement.scrollWidth <= window.innerWidth + 1'), width
-        assert driver.find_element(By.CSS_SELECTOR, '.map-list summary').is_displayed()
+        assert by_id('origin').is_displayed() and by_id('destination').is_displayed()
         if width in (1440, 360):
             driver.save_screenshot(str(output / ('02-planificador-%d.png' % width)))
         viewports.append(width)

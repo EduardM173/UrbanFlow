@@ -1,0 +1,2 @@
+DO
+NOTICE:  PASS: regulatory log rejected UPDATE at database level

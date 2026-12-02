@@ -1,0 +1,19 @@
+
+> urbanflow@1.0.0 integration
+> node tests/integration.mjs
+
+{"id":"AC-01","alternatives":5,"minutes":29,"amount":800,"co2":137}
+{"id":"AC-12","crossTrip":403,"crossProvider":403,"auditWrite":405,"analystAudit":403}
+{"id":"AC-11","activeTripFare":1,"newFare":2,"testDifference":45}
+{"id":"AC-02","vehicles":2,"arrivals":2,"outOfOrder":true}
+{"id":"AC-04","rule300":false,"rule301":true,"delay":"ACCEPTED","emergencyWithoutKey":401}
+{"id":"AC-05","bytesCommand":128,"bytesReply":136,"timeout":"TIMED_OUT"}
+{"id":"AC-07","version":"reg-v1-6c2d4aac9afb","training":959,"evaluation":240,"mae":0.02300168073068045,"baselineMae":0.23279137838817954}
+{"id":"AC-08","elapsedMs":436,"version":2,"safeFallback":"NO_ALTERNATIVE"}
+{"id":"AC-09","driver":true,"affected":true,"unaffected":false,"push":true}
+{"id":"AC-06","winner":"citizen","stateUnknown":"UNKNOWN","physical":"RETURNED","damage":true}
+{"id":"AC-03","receipt":"LAB-settle-bd0eb673-efb6-4f99-a800-3d3c0ed9323d","charged":800,"validated":["QR","NFC","DEVICE","APP"],"duplicateCharge":0}
+{"id":"AC-13","closedWhilePending":"CLOSED_PAYMENT_PENDING","lateLocation":409,"trajectoryInHistory":false}
+{"id":"AC-10","flow":2,"punctuality":0,"occupancy":48.5,"coverage":{"arrivals":2,"positions":2,"occupancy":2}}
+{"id":"AC-11/12-export","records":11,"head":"64c0b4f01ce71d5a2017a69002f603e4c7d9c4486f04794bac392c99657f1355","checked":2,"reconciliationMissing":0}
+{"result":"passed","correlation":"accept-1911d6e0-1ccd-4247-b4a0-bab3002bdd05"}

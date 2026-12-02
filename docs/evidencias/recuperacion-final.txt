@@ -1,0 +1,11 @@
+ Container urbanflow-finalcheck-broker-1 Stopping 
+ Container urbanflow-finalcheck-broker-1 Stopped 
+{"test":"outbox-durable-with-broker-stopped","ref":"7573d654-c7d5-4540-830a-f9eba477cc7b","latest":true}
+ Container urbanflow-finalcheck-broker-1 Starting 
+ Container urbanflow-finalcheck-broker-1 Started 
+ Container urbanflow-finalcheck-broker-1 Waiting 
+ Container urbanflow-finalcheck-broker-1 Healthy 
+(node:187) TimeoutNegativeWarning: -1796174349176 is a negative number.
+Timeout duration was set to 1.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"id":"AC-14/16","ref":"7573d654-c7d5-4540-830a-f9eba477cc7b","projectionRecovered":"4c632264-cd17-45c9-a030-d171718c65fa","duplicateProjectionCount":1,"negativeDecision":"NO_ALTERNATIVE","auditIntegrity":true}

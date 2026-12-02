@@ -13,7 +13,7 @@ options = webdriver.ChromeOptions()
 options.add_argument('--headless=new')
 options.add_argument('--disable-gpu')
 driver = webdriver.Chrome(options=options)
-driver.set_script_timeout(28)
+driver.set_script_timeout(55)
 wait = WebDriverWait(driver, 22)
 try:
     driver.get(host + '/ingresar')
@@ -23,16 +23,22 @@ try:
     wait.until(lambda d: d.current_url.endswith('/app/mapa'))
     driver.execute_cdp_cmd('Browser.grantPermissions', {'origin': host, 'permissions': ['notifications']})
     state = driver.execute_async_script("""
-        const done = arguments[arguments.length-1];
+        const finish = arguments[arguments.length-1];
+        let stage='configuration',finished=false;
+        const done=value=>{if(!finished){finished=true;clearTimeout(timer);finish(value);}};
+        const timer=setTimeout(()=>done({active:false,error:'Tiempo agotado en '+stage}),45000);
         (async () => {
           const endpoint = '/api/v1/notifications/';
           const response = await fetch(endpoint + 'inbox');
           const config = await response.json();
           if(!config.pushAvailable) throw new Error('VAPID no configurado');
+          stage='service-worker registration';
           const reg = await navigator.serviceWorker.register('/sw.js');
+          stage='service-worker activation';
           await navigator.serviceWorker.ready;
           const raw = config.vapidKey.replace(/-/g,'+').replace(/_/g,'/');
           const key = Uint8Array.from(atob(raw+'='.repeat((4-raw.length%4)%4)), v=>v.charCodeAt(0));
+          stage='external push subscription';
           const sub = await reg.pushManager.subscribe({applicationServerKey:key,userVisibleOnly:true});
           const {endpoint:pushEndpoint,keys}=sub.toJSON();
           const created = await fetch(endpoint+'subscription',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:pushEndpoint,keys})});
