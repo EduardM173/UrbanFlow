@@ -29,14 +29,14 @@ const stateLabels:Record<string,string>={ACTIVE:'Activo',COMPLETED:'Finalizado',
   HOLD_PENDING:'Reserva pendiente',PENDING:'Pendiente',AUTHORIZED:'Fondos reservados',DECLINED:'Fondos insuficientes',SETTLED:'Liquidado',
   RELEASED:'Fondos liberados',RECONCILIATION:'En conciliación',AVAILABLE:'Disponible',RESERVED:'Reservado',RESERVE_PENDING:'Confirmando reserva',
   UNLOCK_PENDING:'Esperando desbloqueo',LOCK_PENDING:'Esperando bloqueo',IN_USE:'En uso',RETURNED:'Devuelto',UNKNOWN:'Confirmación pendiente',
-  EXPIRED:'Vencido',MAINTENANCE:'En mantenimiento',OUT_OF_SERVICE:'Fuera de servicio',REQUESTED:'Solicitado',SENT:'Enviado',
+  EXPIRED:'Vencido',MAINTENANCE:'En mantenimiento',OUT_OF_SERVICE:'Fuera de servicio',PENDING_VERIFICATION:'Pendiente de verificación',CONFIRMED:'Confirmada',REQUESTED:'Solicitado',SENT:'Enviado',
   ACCEPTED:'Aceptado',EXECUTING:'En ejecución',REJECTED:'Rechazado',TIMED_OUT:'Sin respuesta',APPLIED:'Desvío aplicado',ACKNOWLEDGED:'Acuse registrado',
   NO_ALTERNATIVE:'Sin alternativa válida',SCHEDULED:'Programado',SUPERSEDED:'Sustituido',DRAFT:'Borrador',INBOX:'En bandeja',QUEUED:'En cola',
   SENT_TO_PROVIDER:'Enviado al servicio push',FAILED:'Falló el envío',REPORTED:'Reportado',VALIDATED:'Validado',READY:'Disponible',
   DEGRADED:'Degradado',enabled:'Habilitada',disabled:'Deshabilitada'};
-const good=['ACTIVE','COMPLETED','SETTLED','RELEASED','AVAILABLE','RETURNED','ACCEPTED','APPLIED','VALIDATED','READY','ACKNOWLEDGED'];
+const good=['ACTIVE','COMPLETED','SETTLED','RELEASED','AVAILABLE','RETURNED','ACCEPTED','APPLIED','VALIDATED','READY','ACKNOWLEDGED','CONFIRMED'];
 const bad=['DECLINED','REJECTED','FAILED','OUT_OF_SERVICE','DEGRADED'];
-const warn=['PENDING','PENDING_PAYMENT','RESERVE_PENDING','UNLOCK_PENDING','LOCK_PENDING','RECONCILIATION','CLOSED_PAYMENT_PENDING','UNKNOWN','TIMED_OUT','NO_ALTERNATIVE','MAINTENANCE'];
+const warn=['PENDING','PENDING_PAYMENT','PENDING_VERIFICATION','RESERVE_PENDING','UNLOCK_PENDING','LOCK_PENDING','RECONCILIATION','CLOSED_PAYMENT_PENDING','UNKNOWN','TIMED_OUT','NO_ALTERNATIVE','MAINTENANCE'];
 export function Badge({state}:{state:string}) {
   const tone=good.includes(state)?'success':bad.includes(state)?'danger':warn.includes(state)?'warning':'neutral';
   return <span className={'badge '+tone}><i/>{stateLabels[state]??state}</span>;

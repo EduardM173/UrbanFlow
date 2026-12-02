@@ -34,9 +34,18 @@ await makeService('emulator',[
     if(Buffer.byteLength(message)>256) reject(422,'MESSAGE_TOO_LONG','Respuesta de laboratorio superior a 256 bytes.');
     return {message};
   }),
-  endpoint('POST','/device','internal',z.strictObject({ref:id,device:id,command:z.enum(['LOCK','UNLOCK','STATUS']),scenario:z.enum(['normal','timeout','reject']).default('normal')}),async data=>{
+  endpoint('POST','/device','internal',z.strictObject({ref:id,device:id,command:z.enum(['LOCK','UNLOCK','STATUS','VERIFY']),scenario:z.enum(['normal','timeout','reject']).default('normal')}),async data=>{
     const select=db.prepare('SELECT locked FROM locks WHERE id=?');
     if(data.command==='STATUS') return {ref:data.ref,device:data.device,result:'CONFIRMED',locked:select.get(data.device)?.locked!==0};
+    if(data.command==='VERIFY') {
+      const result=effect('device:'+data.ref,()=>{
+        if(data.scenario==='reject') return {ref:data.ref,device:data.device,result:'REJECTED',locked:false};
+        db.prepare('INSERT INTO locks(id,locked) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET locked=excluded.locked').run(data.device,1);
+        return {ref:data.ref,device:data.device,result:'CONFIRMED',locked:true,battery:95,verifiedAt:new Date().toISOString()};
+      });
+      if(data.scenario==='timeout') await sleep(5200);
+      return result;
+    }
     const result=effect('device:'+data.ref,()=>{
       if(data.scenario==='reject') return {ref:data.ref,device:data.device,result:'REJECTED',locked:select.get(data.device)?.locked!==0};
       db.prepare('INSERT INTO locks(id,locked) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET locked=excluded.locked').run(data.device,data.command==='LOCK'?1:0);
@@ -45,7 +54,7 @@ await makeService('emulator',[
     if(data.scenario==='timeout') await sleep(5200);
     return result;
   }),
-  endpoint('POST','/financial','internal',z.strictObject({ref:id,amount:money,currency:z.literal('BOB'),action:z.enum(['HOLD','CAPTURE','RELEASE']),scenario:z.enum(['normal','uncertain']).default('normal')}),async data=>{
+  endpoint('POST','/financial','internal',z.strictObject({ref:id,amount:money,currency:z.literal('BOB'),action:z.enum(['HOLD','CAPTURE','RELEASE','TOPUP']),scenario:z.enum(['normal','uncertain']).default('normal')}),async data=>{
     const result=effect('finance:'+data.ref,()=>({ref:data.ref,amount:data.amount,currency:data.currency,result:'CONFIRMED',reference:'LAB-'+data.ref}));
     if(data.scenario==='uncertain') await sleep(5200);
     return result;

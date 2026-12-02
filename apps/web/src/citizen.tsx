@@ -8,6 +8,7 @@ import {ArrowDownUp,ArrowRight,Bike,Bus,CarFront,Check,ChevronRight,Clock3,Coins
 import {api,dateTime,download,formatMoney,localTime,modeNames,useAction,useFeed,type Actor} from './api';
 import {Badge,Confirm,Empty,ErrorSummary,Feedback,Feed,Field,Form,PageHeader,Panel,Row} from './ui';
 import {MapPanel,Mode,type Link,type Point,type Vehicle} from './map';
+import {WalletOverview} from './topup';
 
 export type Catalog={points:Point[];links:Link[];source:string};
 export type Live={vehicles:Vehicle[];arrivals:{serviceId:string;stopId:string;observedAt:string;mode:string;delaySec:number}[];asOf:string;freshSeconds:number};
@@ -278,10 +279,8 @@ export function Mobility() {
   </>;
 }
 export function Wallet() {
-  const feed=useFeed<{available:number}>('payments/wallet',5000);
-  return <><PageHeader section="Ciudadanía" title="Pagos y recibos" description="Consulta tu saldo de laboratorio y el resultado de cada liquidación."/>
-    <div className="mini-stats"><Panel title="Saldo disponible"><div className="content-pad"><Feed feed={feed}>{data=><strong className="big-number"><WalletIcon/> {formatMoney(data.available)}</strong>}</Feed></div></Panel>
-    <Panel title="Canales de validación"><div className="content-pad"><p>App, QR y NFC usan el mismo viaje y el mismo saldo.</p><NavLink className="button secondary" to="/app/viajes">Ver recibos e historial</NavLink></div></Panel></div></>;
+  return <><PageHeader section="Ciudadanía" title="Pagos y recibos" description="Consulta tu saldo de laboratorio, fondos reservados y el resultado de cada operación."/>
+    <WalletOverview/></>;
 }
 export function Profile({actor}:{actor:Actor}) {
   return <><PageHeader section="Ciudadanía" title="Perfil y privacidad" description="Revisa tu cuenta y controla los permisos de tu viaje."/>

@@ -4,11 +4,12 @@ import {id,points} from '../../packages/contracts/index.js';
 import {assertOwner,call,endpoint,ensure,makeService,reject,role} from '../../packages/platform/http.js';
 import {iso,Store,type StoreView} from '../../packages/platform/store.js';
 import {runBus} from '../../packages/platform/broker.js';
+import {registrationEndpoints} from './registration.js';
 
 const db=new Store('shared-mobility');
 const citizen=['citizen'] as const;
 const provider=['provider'] as const;
-type Vehicle={id:string;name:string;mode:'scooter'|'bicycle';org:string;station:string;battery:number;state:string;reservation?:string;damage?:boolean};
+type Vehicle={id:string;name:string;mode:'scooter'|'bicycle';org:string;station:string;battery:number|null;state:string;reservation?:string;damage?:boolean;deviceId?:string;registeredAt?:string;verifiedAt?:string};
 type Reservation={id:string;vehicleId:string;tripId:string;owner:string;state:string;expiresAt:string;createdAt:string;leg?:string;price?:number;destination?:string;
   command?:string;commandAt?:string;action?:'LOCK'|'UNLOCK';startedAt?:string;endedAt?:string;fault?:boolean};
 type DeviceResult={ref:string;device:string;result:string;locked:boolean};
@@ -23,7 +24,7 @@ const reservation=(tx:StoreView,id:string)=>tx.get<Reservation>('reservations',i
 const position=(v:Vehicle)=>points.find(p=>p.id===v.station);
 const publicVehicle=(v:Vehicle)=>({id:v.id,name:v.name,mode:v.mode,station:v.station,battery:v.battery,state:v.state,
   organization:v.org,stationName:position(v)?.name,lat:position(v)?.lat,lon:position(v)?.lon});
-const listing=async()=> (await db.list<Vehicle>('vehicles')).map(publicVehicle);
+const listing=async()=> (await db.list<Vehicle>('vehicles')).filter(v=>v.state!=='PENDING_VERIFICATION').map(publicVehicle);
 async function cleanup(tx:StoreView,v:Vehicle,r:Reservation,reason:string) {
   const next={...r,state:reason,endedAt:iso()};
   const current={...v,state:v.damage?'MAINTENANCE':'AVAILABLE',reservation:undefined};
@@ -119,7 +120,7 @@ await makeService('shared-mobility',[
       const prior=await tx.get<{id:string}>('reservation-operations',operation);
       if(prior) return reservation(tx,prior.id);
       const v=await vehicle(tx,data.vehicleId);
-      if(v.state!=='AVAILABLE'||v.damage||v.battery<15) reject(409,'VEHICLE_UNAVAILABLE','Ese vehículo ya no está disponible. Elige otro.');
+      if(v.state!=='AVAILABLE'||v.damage||v.battery===null||v.battery<15) reject(409,'VEHICLE_UNAVAILABLE','Ese vehículo ya no está disponible. Elige otro.');
       const item:Reservation={id:randomUUID(),...data,owner:role(ctx).id,state:'RESERVE_PENDING',createdAt:iso(),expiresAt:new Date(Date.now()+8*60000).toISOString()};
       await tx.put('reservation-operations',operation,{id:item.id});
       await tx.put('reservations',item.id,item);
@@ -232,4 +233,5 @@ await makeService('shared-mobility',[
     await tx.emit('SharedVehicleStatusChanged',v.id,{entityId:v.id,before:v.state,after:target,reason:data.reason,actorId:role(ctx).id});
     return next;
   })),
+  ...registrationEndpoints(db),
 ]);

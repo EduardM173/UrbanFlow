@@ -12,9 +12,12 @@ import {api,formatMoney,labels,useAction,useFeed,type Actor} from './api';
 import {Brand,Empty,ErrorSummary,Feedback,Field,Form,PageHeader,Panel} from './ui';
 import {Mobility,Planner,Profile,TripsScreen,Wallet as WalletScreen} from './citizen';
 import {Admin,Driver,Finance,Notices,Provider,Traffic} from './operations';
+import {TopupScreen} from './topup';
+import {RegisterVehicleScreen} from './register-vehicle';
 import '@fontsource-variable/inter';
 import './styles.css';
 import './metropolitan.css';
+import './hackathon.css';
 
 const query=new QueryClient({defaultOptions:{queries:{staleTime:2000,refetchOnWindowFocus:true}}});
 const Indicators=lazy(()=>import('./municipal').then(module=>({default:module.Indicators})));
@@ -163,10 +166,12 @@ function App() {
     <Route path="/app/viajes" element={guarded(['citizen'],()=> <TripsScreen/>)}/>
     <Route path="/app/movilidad" element={guarded(['citizen'],()=> <Mobility/>)}/>
     <Route path="/app/pagos" element={guarded(['citizen'],()=> <WalletScreen/>)}/>
+    <Route path="/app/pagos/recargar" element={guarded(['citizen'],()=> <TopupScreen/>)}/>
     <Route path="/app/perfil" element={guarded(['citizen'],user=> <Profile actor={user}/>)}/>
     <Route path="/conductor/servicio" element={guarded(['driver'],()=> <Driver/>)}/>
     <Route path="/trafico/centro" element={guarded(['traffic'],()=> <Traffic/>)}/>
     <Route path="/proveedor/flota" element={guarded(['provider'],user=> <Provider actor={user}/>)}/>
+    <Route path="/proveedor/flota/registrar" element={guarded(['provider'],user=> <RegisterVehicleScreen actor={user}/>)}/>
     <Route path="/municipal/indicadores" element={guarded(['authority','analyst'],()=> <Indicators/>)}/>
     <Route path="/municipal/tarifas" element={guarded(['authority','auditor'],user=> <Tariffs actor={user}/>)}/>
     <Route path="/finanzas/conciliacion" element={guarded(['finance'],()=> <Finance format={formatMoney}/>)}/>
