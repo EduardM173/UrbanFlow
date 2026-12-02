@@ -72,3 +72,9 @@ El punto de entrada de carga confirma una escritura e idempotencia por observaci
 ## Cierre de verificación de los cuatro MVP
 
 Consulta [VERIFICACION_FINAL_MVP.md](VERIFICACION_FINAL_MVP.md) y [GUION_DEMO.md](GUION_DEMO.md). La integración posterior incorpora recargas de laboratorio y registro/verificación de vehículos: las notas anteriores sobre ausencia de recargas describen la etapa previa. La aceptación integral se repitió con las nuevas funciones y volvió a pasar; también se comprobaron idempotencia y conciliación de recargas, verificación del dispositivo y aislamiento de organizaciones.
+
+## Recibos PDF (2026-12-01)
+
+Mis viajes y Pagos descargan un PDF real mediante Descargar PDF. Contiene marca UrbanFlow, referencia corta, fechas, estado legible, tarifa, tramos validados y total BOB. Los canales se traducen a Código QR, Tarjeta NFC, Validación en la app y Dispositivo del vehículo. No se imprimen el JSON ni UUID de transacciones. Se usan los nombres de paradas cuando el registro conserva un enlace identificable; los registros antiguos sin esa información muestran Tramo de transporte validado.
+
+El generador usa fuentes estándar PDF con codificación WinAnsi para preservar tildes, referencias cruzadas por bytes y salto de página para listas largas, sin dependencias nuevas. tests/receipt_pdf.py comprobó descarga desde ambas pantallas; pypdf abrió los archivos en modo estricto y confirmó texto, total de Bs 2,95 e igualdad de ambos recibos. Poppler generó la vista y se inspeccionó visualmente la página. Ejemplo de laboratorio: output/pdf/recibo-viaje.pdf; vista: output/pdf/recibo-vista.png. Los archivos temporales duplicados se eliminaron. El documento se identifica como comprobante de laboratorio sin valor fiscal.

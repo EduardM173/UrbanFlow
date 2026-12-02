@@ -10,6 +10,7 @@ import {Badge,Confirm,Empty,ErrorSummary,Feedback,Feed,Field,Form,PageHeader,Pan
 import {MapPanel,MobilityMap,Mode,type Link,type Point,type Vehicle} from './map';
 import {RecentTopupsPanel,type WalletData} from './topup';
 import './profile.css';
+import {downloadReceipt,receiptNumber} from './receipt';
 
 export type Catalog={points:Point[];links:Link[];source:string};
 export type Live={vehicles:Vehicle[];arrivals:{serviceId:string;stopId:string;observedAt:string;mode:string;delaySec:number}[];asOf:string;freshSeconds:number};
@@ -216,7 +217,7 @@ export function TripsScreen() {
       </Panel>
       <Panel className="wide-panel" title="Historial y recibos">{data.history.length?<div className="rows">{data.history.map(trip=><Row key={trip.id} title={formatMoney(trip.actual)}
         detail={<>{dateTime(trip.closedAt??trip.startedAt)} · tarifa v{trip.fareVersion}</>}><Badge state={trip.status}/>
-        {trip.receipt&&<button className="button secondary" onClick={()=>download('urbanflow-recibo-'+trip.id,{referencia:trip.receipt,importe:trip.actual,moneda:'BOB',tarifa:trip.fareVersion,fecha:trip.closedAt,tramos:trip.verified.map(v=>({modo:v.mode,canal:v.channel,importe:v.price}))})}>Descargar recibo</button>}</Row>)}</div>:<Empty title="Tu historial está vacío">Los viajes cerrados y los recibos aparecerán aquí.</Empty>}</Panel>
+        {trip.receipt&&<button className="button secondary" onClick={()=>downloadReceipt(trip,catalog.data?.points,catalog.data?.links)}>Descargar PDF</button>}</Row>)}</div>:<Empty title="Tu historial está vacío">Los viajes cerrados y los recibos aparecerán aquí.</Empty>}</Panel>
     </>}</Feed>
   </>;
 }
@@ -316,6 +317,7 @@ export function Mobility() {
     <p className="callout info">La reserva se confirma antes de desbloquear. El cobro se integra en tu viaje.</p></div>:<Empty title="Selecciona una unidad">No hay vehículos que coincidan con los filtros.</Empty>}</Panel></div>}</Feed><Feedback action={action}/>{past.length>0&&<details className="settings shared-history"><summary>Historial de reservas ({past.length})</summary><div className="detail-body">{past.map(r=><Row key={r.id} title={r.vehicleId} detail={'Destino '+name(r.destination)}><Badge state={r.state}/>{r.state==='RETURNED'&&<NavLink className="button secondary" to={'/app/movilidad/danos?vehicle='+encodeURIComponent(r.vehicleId)}>Reportar daños</NavLink>}</Row>)}</div></details>}</div>;
 }
 export function Wallet() {
+  const catalog=useFeed<Catalog>('routing/catalog');
   const feed=useFeed<WalletData>('payments/wallet',5000);
   const trips=useFeed<Trips>(tripsPath,4000);
   const active=trips.data?.current;
@@ -326,7 +328,7 @@ export function Wallet() {
     <Panel title="Viaje en curso" action={active?<Badge state={active.status}/>:undefined}><div className="content-pad"><div className="payment-route">{active?.option?.legs.map((leg,i)=><span key={leg.id}><TravelIcon mode={leg.mode}/>{i<active.option!.legs.length-1&&<ArrowRight size={18}/>}</span>)??<Empty title="Sin viaje activo">Planifica un recorrido para usar tu billetera.</Empty>}</div><p className="callout warning">Reserva autorizada: {formatMoney(held)}</p><p>El cobro definitivo se realiza al finalizar el viaje según los tramos utilizados.</p></div></Panel></div>
     <Panel title="Métodos de validación del viaje" description="Todos los métodos se vinculan a tu billetera."><div className="validation-grid">{[['NFC','Tarjeta NFC','Validación mediante lector de laboratorio'],['QR','Código QR temporal','Válido para el tramo de tu viaje'],['APP','Validación en la app','Confirma tu acceso desde el recorrido']].map(([channel,title,description])=><div className="validation-card" key={channel}><ScanLine size={32}/><div><h3>{title}</h3><p>{description}</p><NavLink className="button secondary" to="/app/viajes">{channel==='QR'?'Mostrar QR':'Validar viaje'}</NavLink></div></div>)}</div></Panel>
     <RecentTopupsPanel topups={feed.data?.topups}/>
-    <Panel title="Historial de viajes"><div className="table-scroll"><table><thead><tr><th>Fecha</th><th>Transporte utilizado</th><th>Referencia</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{trips.data?.history.map(trip=><tr key={trip.id}><td>{dateTime(trip.closedAt??trip.startedAt)}</td><td><div className="payment-route">{trip.verified.map((v,i)=><TravelIcon key={i} mode={v.mode}/>)}</div></td><td>{trip.receipt??trip.id}</td><td>{formatMoney(trip.actual)}</td><td><Badge state={trip.funds}/></td><td>{trip.receipt&&<button className="button secondary" onClick={()=>download('urbanflow-recibo-'+trip.id,{referencia:trip.receipt,importe:trip.actual,moneda:'BOB',tramos:trip.verified})}>Ver recibo</button>}</td></tr>)}</tbody></table>{!trips.data?.history.length&&<Empty title="Tu historial está vacío">Aquí aparecerán los viajes cerrados y sus recibos.</Empty>}</div></Panel>
+    <Panel title="Historial de viajes"><div className="table-scroll"><table><thead><tr><th>Fecha</th><th>Transporte utilizado</th><th>Referencia</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{trips.data?.history.map(trip=><tr key={trip.id}><td>{dateTime(trip.closedAt??trip.startedAt)}</td><td><div className="payment-route">{trip.verified.map((v,i)=><TravelIcon key={i} mode={v.mode}/>)}</div></td><td>{receiptNumber(trip)}</td><td>{formatMoney(trip.actual)}</td><td><Badge state={trip.funds}/></td><td>{trip.receipt&&<button className="button secondary" onClick={()=>downloadReceipt(trip,catalog.data?.points,catalog.data?.links)}>Descargar PDF</button>}</td></tr>)}</tbody></table>{!trips.data?.history.length&&<Empty title="Tu historial está vacío">Aquí aparecerán los viajes cerrados y sus recibos.</Empty>}</div></Panel>
   </div>;
 }
 export function Profile({actor}:{actor:Actor}) {
