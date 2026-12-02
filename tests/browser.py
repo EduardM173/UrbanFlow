@@ -161,6 +161,20 @@ try:
             wait.until(lambda d: 'Serie temporal de la red' in d.find_element(By.TAG_NAME, 'body').text)
             driver.find_element(By.XPATH, "//label[contains(normalize-space(.),'Comparar con el período anterior')]/input").click()
             wait.until(lambda d: 'Pasos, actual / anterior' in d.find_element(By.TAG_NAME, 'body').text)
+    for handle, path, title in (
+        ('ciudadano','/app/perfil','Perfil y privacidad'),
+        ('ciudadano','/app/pagos/recargar','Recargar saldo'),
+        ('proveedor','/proveedor/flota/registrar','Registrar vehículo'),
+    ):
+        logout()
+        sign_in(handle)
+        wait.until(lambda d:d.find_elements(By.CSS_SELECTOR,'.account-button'))
+        driver.get(args.url+path)
+        heading(title)
+        for width in (1440,768,360):
+            driver.execute_cdp_cmd('Emulation.setDeviceMetricsOverride', {'width':width,'height':1000,'deviceScaleFactor':1,'mobile':False})
+            assert driver.execute_script('return document.documentElement.scrollWidth <= innerWidth+1'),(title,width)
+        driver.execute_cdp_cmd('Emulation.clearDeviceMetricsOverride', {})
     contrasts = {
         'white_blue': round(contrast('ffffff', '2563eb'), 2),
         'navy_amber': round(contrast('172554', 'f59e0b'), 2),

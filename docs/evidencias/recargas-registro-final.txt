@@ -1,0 +1,1 @@
+{"result":"passed","topup":"confirmed and idempotent","uncertain":"reconciled once","invalidAmount":422,"registration":"verified","crossOrganization":403,"duplicateVehicle":409}

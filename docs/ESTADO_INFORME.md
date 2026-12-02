@@ -67,3 +67,8 @@ El punto de entrada de carga confirma una escritura e idempotencia por observaci
 - Pantalla 18: editor separado del catálogo mediante Nueva versión o Crear versión a partir de esta; formulario y revisión lado a lado, valores actuales/propuestos y diferencia calculada por servidor. Publicar sigue requiriendo borrador, revisión y confirmación, con permiso tariff.publish. Se mantiene el modelo vigente de cobro compartido por tramo y BOB.
 - Prueba tests/shared_flow_ui.py: cuenta nueva de laboratorio, reserva -> desbloqueo -> devolución -> tramo DEVICE verificado -> cierre; reporte estructurado con PNG; búsqueda de rutas; revisión de tarifa sin publicar. Aprobada también en el sentido de vuelta tras añadir las conexiones inversas. Capturas y comprobación de ausencia de desbordamiento a 1600/768/360. Revisión final adicional confirmó ausencia de importes NaN tras el ajuste de precio previo a cotizar.
 - Evidencias: 05-movilidad-corregida.png, 13-planificar-ruta.png, 17-reportar-danos.png, 18-crear-tarifa.png. Los pequeños registros de cuentas/viajes/reportes generados por las pruebas permanecen en la base de laboratorio para conservar trazabilidad; no se borraron registros del usuario ni volúmenes Docker.
+
+
+## Cierre de verificación de los cuatro MVP
+
+Consulta [VERIFICACION_FINAL_MVP.md](VERIFICACION_FINAL_MVP.md) y [GUION_DEMO.md](GUION_DEMO.md). La integración posterior incorpora recargas de laboratorio y registro/verificación de vehículos: las notas anteriores sobre ausencia de recargas describen la etapa previa. La aceptación integral se repitió con las nuevas funciones y volvió a pasar; también se comprobaron idempotencia y conciliación de recargas, verificación del dispositivo y aislamiento de organizaciones.

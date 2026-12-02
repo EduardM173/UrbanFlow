@@ -11,3 +11,5 @@
 9. Muestra [Verificación final](VERIFICACION_FINAL_MVP.md) para sustentar los cuatro MVP y explicar las integraciones de laboratorio. No presentes las cifras ilustrativas de los mockups como datos reales ni prometas capacidad de producción no medida.
 
 La aceptación integral consume semillas iniciales y cambia estados. No la repitas sobre el entorno de trabajo esperando los mismos importes y unidades: usa un proyecto temporal nuevo como en la verificación final y conserva tus volúmenes actuales.
+
+Para mostrar las funciones integradas al cierre: en Pagos usa Recargar saldo; la recarga es de laboratorio y solo se acredita tras confirmación. El proveedor dispone de Registrar vehículo: el código y el GPS deben ser únicos y la unidad empieza pendiente de verificación. Confirma la señal del dispositivo antes de esperar disponibilidad. Ambas funciones tienen pruebas de API en recargas-registro-final.txt.

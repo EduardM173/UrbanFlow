@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+const base='http://web:3000/api/v1/';
+async function request(path,data,cookie,key=randomUUID(),status=200) {
+ const r=await fetch(base+path,{method:data===undefined?'GET':'POST',headers:{'content-type':'application/json','idempotency-key':key,...(cookie?{cookie}:{})},body:data===undefined?undefined:JSON.stringify(data)});
+ const value=await r.json();assert.equal(r.status,status,path+' '+JSON.stringify(value));return {value,cookie:r.headers.get('set-cookie')?.split(';')[0]};
+}
+const login=async handle=>(await request('identity/login',{email:handle+'@urbanflow.test',password:process.env.UF_DEMO_PASSWORD??'UrbanFlow!2026'})).cookie;
+const user=await login('ciudadano'),provider=await login('proveedor'),other=await login('proveedor2');
+const before=(await request('payments/wallet',undefined,user)).value.available;
+const key=randomUUID();const body={amount:500,method:'lab'};
+const first=(await request('payments/topup',body,user,key)).value;
+const replay=(await request('payments/topup',body,user,key)).value;
+assert.equal(first.state,'CONFIRMED');assert.equal(first.id,replay.id);
+assert.equal((await request('payments/wallet',undefined,user)).value.available,before+500);
+const uncertain=(await request('payments/topup',{amount:200,method:'lab',scenario:'uncertain'},user)).value;
+assert.equal(uncertain.state,'PENDING');
+const checked=(await request('payments/topup-check',{topupId:uncertain.id},user)).value;
+assert.equal(checked.state,'CONFIRMED');
+assert.equal((await request('payments/wallet',undefined,user)).value.available,before+700);
+await request('payments/topup',{amount:0,method:'lab'},user,randomUUID(),422);
+const catalog=(await request('shared-mobility/provider-catalog',undefined,provider)).value;
+const registration={code:'SC-052',mode:'scooter',deviceId:catalog.availableDevices[0],station:'plaza'};
+const regKey=randomUUID();const vehicle=(await request('shared-mobility/register-vehicle',registration,provider,regKey)).value;
+assert.equal(vehicle.state,'PENDING_VERIFICATION');assert.equal(vehicle.battery,null);
+assert.equal((await request('shared-mobility/register-vehicle',registration,provider,regKey)).value.id,vehicle.id);
+await request('shared-mobility/verify-device',{vehicleId:vehicle.id},other,randomUUID(),403);
+const verified=(await request('shared-mobility/verify-device',{vehicleId:vehicle.id},provider)).value;
+assert.equal(verified.state,'AVAILABLE');assert.equal(typeof verified.battery,'number');
+await request('shared-mobility/register-vehicle',registration,provider,randomUUID(),409);
+console.log(JSON.stringify({result:'passed',topup:'confirmed and idempotent',uncertain:'reconciled once',invalidAmount:422,registration:'verified',crossOrganization:403,duplicateVehicle:409}));

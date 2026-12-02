@@ -26,7 +26,7 @@ Se ejecutó la aceptación desde datos iniciales en el proyecto temporal `urbanf
 
 Los semáforos, lector NFC, candados y entidad financiera son adaptadores de laboratorio; no constituyen integración con equipos municipales ni dinero real. La red y el histórico de entrenamiento son sintéticos. Los mapas son esquemáticos locales. La entrega Web Push fue confirmada por el proveedor, no visualmente como notificación de escritorio.
 
-La medición previa sostenida fue de 122,5 eventos/s proyectados durante 39,19 s. No se demostraron 50.000 eventos/s, operación con diez años de datos municipales ni disponibilidad de producción del 99,95 %. Estas condiciones siguen como objetivos de arquitectura, no como resultados alcanzados. Las recargas de billetera tampoco están implementadas; el pago unificado sí fue verificado.
+La medición previa sostenida fue de 122,5 eventos/s proyectados durante 39,19 s. No se demostraron 50.000 eventos/s, operación con diez años de datos municipales ni disponibilidad de producción del 99,95 %. Estas condiciones siguen como objetivos de arquitectura, no como resultados alcanzados. Las recargas de laboratorio se incorporaron en la integración final y se verificaron adicionalmente; no procesan dinero real.
 
 ## Conservación del entorno
 
@@ -35,3 +35,11 @@ Se detuvo el entorno de trabajo mientras corría el laboratorio temporal para li
 ## Integración final de cambios concurrentes
 
 Se integraron las actualizaciones remotas del panel administrativo y de movilidad, conservando las tarjetas con batería y el mapa especializado. Se mantuvo la cotización del servidor y el flujo verificado de reserva; no se adoptó una tarifa por minuto calculada artificialmente desde un precio por tramo. Después de la integración, [movilidad-final.txt](evidencias/movilidad-final.txt) volvió a confirmar reserva, desbloqueo, devolución, acreditación DEVICE, cierre, reporte con imagen, búsqueda y revisión tarifaria, con comprobaciones a 1600/768/360. La última corrección visual conserva el fondo esquemático local del mapa.
+
+## Aceptación repetida sobre la integración de recargas y registro
+
+La versión de aplicación ad16595 integra también las recargas, el registro de vehículos y el perfil ciudadano. Se resolvieron marcadores de conflicto que venían en citizen.tsx de la actualización remota y se compiló la aplicación completa. [aceptacion-final-integrada.txt](evidencias/aceptacion-final-integrada.txt) confirma nuevamente todos los casos AC-01 a AC-13: desvío en 470 ms, cargo único de Bs 8,00, cuatro canales de validación, auditoría íntegra y conciliación sin faltantes.
+
+[recargas-registro-final.txt](evidencias/recargas-registro-final.txt) confirma recarga idempotente, recarga incierta acreditada una sola vez después de consultar, rechazo de importe inválido, registro pendiente de verificación, activación solo después de confirmar el dispositivo, rechazo entre organizaciones y rechazo de código duplicado. Prueba reutilizable: tests/topup-registration.mjs.
+
+La revisión [navegador-final-integrado.txt](evidencias/navegador-final-integrado.txt) pasó sobre esa misma integración: nueve perfiles, cuatro tamaños de pantalla, flujo de viaje y auditoría, más acceso y ausencia de desbordamiento en perfil ciudadano, recarga y registro de vehículos. La primera ejecución de esos tres accesos adicionales detectó una carrera en el propio test (navegaba antes de completar el login); el test espera ahora la sesión visible y volvió a pasar. No se publicó una tarifa durante la prueba visual.

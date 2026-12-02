@@ -1,0 +1,24 @@
+
+> urbanflow@1.0.0 integration
+> node tests/integration.mjs
+
+{"id":"AC-01","alternatives":5,"minutes":29,"amount":800,"co2":137}
+{"id":"AC-12","crossTrip":403,"crossProvider":403,"auditWrite":405,"analystAudit":403}
+{"id":"AC-11","activeTripFare":1,"newFare":2,"testDifference":45}
+{"id":"AC-02","vehicles":2,"arrivals":2,"outOfOrder":true}
+{"id":"AC-04","rule300":false,"rule301":true,"delay":"ACCEPTED","emergencyWithoutKey":401}
+{"id":"AC-05","bytesCommand":128,"bytesReply":136,"timeout":"TIMED_OUT"}
+{"id":"AC-07","version":"reg-v1-6c2d4aac9afb","training":959,"evaluation":240,"mae":0.02300168073068045,"baselineMae":0.23279137838817954}
+{"id":"AC-08","elapsedMs":470,"version":2,"safeFallback":"NO_ALTERNATIVE"}
+{"id":"AC-09","driver":true,"affected":true,"unaffected":false,"push":true}
+{"id":"AC-06","winner":"citizen","stateUnknown":"UNKNOWN","physical":"RETURNED","damage":true}
+{"id":"AC-03","receipt":"LAB-settle-729cca30-4dc5-470f-af9b-81962159f45f","charged":800,"validated":["QR","NFC","DEVICE","APP"],"duplicateCharge":0}
+{"id":"AC-13","closedWhilePending":"CLOSED_PAYMENT_PENDING","lateLocation":409,"trajectoryInHistory":false}
+{"id":"AC-10","flow":2,"punctuality":0,"occupancy":48.5,"coverage":{"arrivals":2,"positions":2,"occupancy":2}}
+{"id":"AC-11/12-export","records":11,"head":"aedbd438162a4716c4547866f84f2a27e5b2548f99a74f18f1412816a24f63ac","checked":2,"reconciliationMissing":0}
+{"result":"passed","correlation":"accept-3346ab2a-d2f8-4af1-a5b0-e60dba3a0553"}
+npm notice
+npm notice New minor version of npm available! 11.6.2 -> 11.21.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.21.3
+npm notice To update run: npm install -g npm@11.21.3
+npm notice
