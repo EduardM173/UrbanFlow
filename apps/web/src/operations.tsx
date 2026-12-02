@@ -1,13 +1,15 @@
 import {useState} from 'react';
+import {Link as NavLink,useSearchParams} from 'react-router-dom';
 import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {z} from 'zod';
 import {flexRender,getCoreRowModel,useReactTable,type ColumnDef} from '@tanstack/react-table';
-import {Bell,Bus,Check,Clock3,Flag,MapPin,ShieldCheck,Wifi} from 'lucide-react';
+import {Bell,Bus,Check,Clock3,Flag,MapPin,Plus,ShieldCheck,Wifi} from 'lucide-react';
 import {api,dateTime,localTime,modeNames,useAction,useFeed,type Actor} from './api';
 import {Badge,Confirm,Empty,ErrorSummary,Feedback,Feed,Field,Form,PageHeader,Panel,Row} from './ui';
 import {MapPanel,Mode,type Link} from './map';
 import {DamageForm,type Catalog,type Live} from './citizen';
+import {VerifyDevicePanel} from './register-vehicle';
 
 export function DataTable<T>({rows,columns,label}:{rows:T[];columns:ColumnDef<T>[];label:string}) {
   const table=useReactTable({data:rows,columns,getCoreRowModel:getCoreRowModel()});
@@ -145,28 +147,31 @@ export function Traffic() {
       </div>
     </>}</Feed></div>;
 }
-type FleetVehicle={id:string;name:string;mode:string;org:string;station:string;battery:number;state:string};
+type FleetVehicle={id:string;name:string;mode:string;org:string;station:string;battery:number|null;state:string;deviceId?:string};
 export function Provider({actor}:{actor:Actor}) {
   const feed=useFeed<{vehicles:FleetVehicle[];incidents:{id:string;vehicleId:string;detail:string;at:string}[];usage:{id:string;vehicleId:string;state:string;expiresAt:string}[]}>('shared-mobility/provider-fleet',5000);
+  const [searchParams]=useSearchParams();
   const action=useAction();
   const [scope,setScope]=useState('');
   const [search,setSearch]=useState('');
   const [kind,setKind]=useState('');
-  const [selected,setSelected]=useState('');
-  return <div className="fleet-page"><PageHeader section="Movilidad compartida" title="Mi flota" description="Gestiona disponibilidad, incidencias y mantenimiento de tu organización."><span className="lab-label">{actor.org}</span></PageHeader>
+  const [selected,setSelected]=useState(()=>searchParams.get('selected')??'');
+  return <div className="fleet-page"><PageHeader section="Movilidad compartida" title="Mi flota" description="Gestiona disponibilidad, incidencias y mantenimiento de tu organización.">
+    <div className="actions"><span className="lab-label">{actor.org}</span><NavLink className="button primary" to="/proveedor/flota/registrar"><Plus size={16}/> Registrar vehículo</NavLink></div></PageHeader>
     <Feed feed={feed}>{data=>{
       const current=data.vehicles.find(v=>v.id===selected)??data.vehicles[0];
-      const list=data.vehicles.filter(v=>(!scope||scope===v.state)&&(!kind||v.mode===kind)&&(!search||v.name.toLowerCase().includes(search.toLowerCase())));
-      return <><div className="fleet-stats">{[['','Unidades totales'],['AVAILABLE','Disponibles'],['RESERVED','Reservadas'],['IN_USE','En uso'],['MAINTENANCE','Mantenimiento'],['UNKNOWN','Estado desconocido']].map(([state,label])=><div key={label}><span className="icon-tile"><Bus/></span><div><strong>{data.vehicles.filter(v=>!state||v.state===state).length}</strong><p>{label}</p></div></div>)}</div><div className="split-grid fleet-workspace"><Panel title="Inventario">
+      const list=data.vehicles.filter(v=>(!scope||scope===v.state)&&(!kind||v.mode===kind)&&(!search||v.name.toLowerCase().includes(search.toLowerCase())||v.id.toLowerCase().includes(search.toLowerCase())));
+      return <><div className="fleet-stats">{[['','Unidades totales'],['AVAILABLE','Disponibles'],['PENDING_VERIFICATION','Pendientes'],['RESERVED','Reservadas'],['IN_USE','En uso'],['MAINTENANCE','Mantenimiento']].map(([state,label])=><div key={label}><span className="icon-tile"><Bus/></span><div><strong>{data.vehicles.filter(v=>!state||v.state===state).length}</strong><p>{label}</p></div></div>)}</div><div className="split-grid fleet-workspace"><Panel title="Inventario">
         <div className="filter-bar"><Field id="fleet-search" label="Buscar unidad"><input id="fleet-search" value={search} onChange={e=>setSearch(e.target.value)}/></Field>
           <Field id="fleet-state" label="Estado"><select id="fleet-state" value={scope} onChange={e=>setScope(e.target.value)}><option value="">Todos</option>
-            <option value="AVAILABLE">Disponible</option><option value="IN_USE">En uso</option><option value="MAINTENANCE">Mantenimiento</option></select></Field></div>
+            <option value="AVAILABLE">Disponible</option><option value="PENDING_VERIFICATION">Pendiente de verificación</option><option value="IN_USE">En uso</option><option value="MAINTENANCE">Mantenimiento</option></select></Field></div>
         <div className="filter-bar"><Field id="fleet-kind" label="Tipo"><select id="fleet-kind" value={kind} onChange={e=>setKind(e.target.value)}><option value="">Todos los tipos</option><option value="scooter">Scooter</option><option value="bicycle">Bicicleta</option></select></Field><button className="button secondary" onClick={()=>{setSearch('');setScope('');setKind('');}}>Limpiar filtros</button></div><DataTable label="Inventario de tu organización" rows={list} columns={[{accessorKey:'name',header:'Unidad'},
           {id:'mode',header:'Modo',cell:({row})=><Mode mode={row.original.mode}/>},{id:'state',header:'Estado',cell:({row})=><Badge state={row.original.state}/>},
-          {accessorKey:'battery',header:'Batería (%)'},{accessorKey:'station',header:'Ubicación operativa'},{id:'open',header:'Detalle',cell:({row})=><button className="text-button" onClick={()=>setSelected(row.original.id)}>Abrir unidad</button>}]} />
+          {id:'battery',header:'Batería (%)',cell:({row})=>row.original.battery===null?'Sin telemetría aún':row.original.battery+'%'},{accessorKey:'station',header:'Ubicación operativa'},{id:'open',header:'Detalle',cell:({row})=><button className="text-button" onClick={()=>setSelected(row.original.id)}>Abrir unidad</button>}]} />
       </Panel>
       <Panel title={current?.name??'Detalle de flota'} description={current?'Información y acciones de la unidad seleccionada.':'Abre una unidad para consultar su estado e incidencias.'}>
-        {current?<div className="content-pad flow-stack"><div className="review-strip"><div><small>Batería</small><strong>{current.battery}%</strong></div><div><small>Estado operativo</small><Badge state={current.state}/></div></div>
+        {current?<div className="content-pad flow-stack"><div className="review-strip"><div><small>Batería</small><strong>{current.battery===null?'Sin telemetría aún':current.battery+'%'}</strong></div><div><small>Estado operativo</small><Badge state={current.state}/></div>{current.deviceId&&<div><small>Dispositivo GPS</small><strong>{current.deviceId}</strong></div>}</div>
+          {current.state==='PENDING_VERIFICATION'&&<VerifyDevicePanel vehicleId={current.id} deviceId={current.deviceId}/>}
           <details className="settings"><summary>Registrar daño</summary><div className="detail-body"><DamageForm key={current.id} vehicleId={current.id}/></div></details>
           {['MAINTENANCE','OUT_OF_SERVICE'].includes(current.state)&&<div className="flow-stack">
             <ReasonForm label={current.state==='MAINTENANCE'?'Confirmar reparación':'Rehabilitar para inspección'} busy={action.pending} submit={reason=>void action.run('shared-mobility/maintenance',{
