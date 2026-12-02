@@ -3,10 +3,12 @@ import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {z} from 'zod';
 import {Activity,BarChart3,Clock3,Download,Leaf,Route,ShieldCheck,Users} from 'lucide-react';
-import {Bar,BarChart,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
+import {Line,LineChart,Bar,BarChart,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
 import {api,dateTime,download,formatMoney,modeNames,useAction,useFeed,type Actor,type APIError} from './api';
 import {Badge,Confirm,Empty,ErrorSummary,Feedback,Feed,Field,Form,Metric,PageHeader,Panel,Row} from './ui';
 import {DataTable} from './operations';
+import {MapPanel} from './map';
+import type {Catalog} from './citizen';
 
 const dates=z.object({from:z.string(),to:z.string()}).refine(d=>!d.from||!d.to||d.from<=d.to,{path:['to'],message:'La fecha final debe ser igual o posterior a la inicial.'});
 function period(from:string,to:string) {
@@ -24,6 +26,8 @@ type Indicator={asOf:string;flow:number|null;punctuality:number|null;avoidedKg:n
 const indicatorFilter=z.object({from:z.string(),to:z.string(),mode:z.string(),corridor:z.string()})
   .refine(d=>!d.from||!d.to||d.from<=d.to,{path:['to'],message:'La fecha final debe ser igual o posterior a la inicial.'});
 export function Indicators() {
+  const catalog=useFeed<Catalog>('routing/catalog');
+  const forecasts=useFeed<{forecasts:{corridor:string;score:number;current:number;targetAt:string;predictedAt:string}[]}>('prediction/forecasts',10000);
   const [filters,setFilters]=useState<Record<string,string>>({});
   const [exporting,setExporting]=useState(false);
   const [error,setError]=useState('');
@@ -42,7 +46,7 @@ export function Indicators() {
     catch(cause) {setError((cause as APIError).message);}
     finally {setExporting(false);}
   }
-  return <><PageHeader section="Análisis municipal" title="Indicadores de movilidad" description="Evalúa el desempeño de la red a partir de observaciones operativas.">
+  return <div className="municipal-page"><PageHeader section="Análisis municipal" title="Indicadores de movilidad" description="Evalúa el desempeño de la red a partir de observaciones operativas.">
     <button className="button secondary" disabled={exporting||!feed.data} onClick={()=>void exportReport()}><Download size={17}/> Exportar indicadores</button></PageHeader>
     <Panel title="Período y cobertura" description="El intervalo predeterminado abarca las últimas 24 horas. Fechas en hora de Bolivia.">
       <div className="content-pad"><Form onSubmit={handleSubmit(d=>setFilters({...period(d.from,d.to),mode:d.mode,corridor:d.corridor}),()=>setAttempt(n=>n+1))}>
@@ -65,7 +69,7 @@ export function Indicators() {
         <Metric label="Emisiones evitadas" value={number(data.avoidedKg,2)} unit={data.avoidedKg===null?undefined:'kg CO₂'} detail={data.method.emissions} icon={<Leaf size={19}/>}/>
         <Metric label="Ocupación media" value={number(data.occupancy)} unit={data.occupancy===null?undefined:'personas'} detail={data.coverage.occupancy+' observaciones válidas'} icon={<Users size={19}/>}/>
       </div>
-      <div className="split-grid wide-panel"><Panel title="Flujo observado" description={'Consulta '+dateTime(data.asOf)}>
+      <p className="callout info">Datos de laboratorio · Los valores no corresponden a operación real. Ausencia de datos no significa cero.</p><div className="municipal-charts"><Panel title="Flujo vehicular por intervalo"><div className="chart"><ResponsiveContainer width="100%" height={270} minWidth={0}><LineChart data={data.trend.map(p=>({...p,label:new Date(p.start).toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit'})}))}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="label" tick={{fontSize:11}}/><YAxis width={40}/><Tooltip/><Line name="Pasos observados" dataKey="flow" stroke="#075ae8" strokeWidth={3}/></LineChart></ResponsiveContainer></div></Panel><Panel title="Flujo observado" description={'Consulta '+dateTime(data.asOf)}>
         {data.series.length?<div className="chart"><ResponsiveContainer width="100%" height={270} minWidth={0}>
           <BarChart data={data.series.map(s=>({...s,label:s.corridor+' · '+modeNames[s.mode]}))}><CartesianGrid strokeDasharray="3 3" vertical={false}/>
             <XAxis dataKey="label" tick={{fontSize:12}}/><YAxis allowDecimals={false} width={35}/><Tooltip/><Bar name="Pasos observados" dataKey="flow" fill="#2563eb" radius={[6,6,0,0]}/></BarChart>
@@ -74,8 +78,8 @@ export function Indicators() {
         <DataTable label="Datos del gráfico por corredor" rows={data.series} columns={[{accessorKey:'corridor',header:'Corredor'},
           {id:'mode',header:'Modo',cell:({row})=>modeNames[row.original.mode]},{accessorKey:'flow',header:'Pasos'},
           {id:'occ',header:'Ocupación',cell:({row})=>number(row.original.occ)}]}/>
-      </Panel></div>
-      <Panel className="wide-panel" title="Serie temporal de la red" description={data.granularity==='hour'?'Agrupación por hora':'Agrupación por día'}>
+      </Panel><MapPanel illustrated points={catalog.data?.points} links={catalog.data?.links} title="Corredores de la red"/></div>
+      <Panel title="Predicción de congestión a 30 minutos" description="Estimaciones del modelo de laboratorio; consulta la fecha de cálculo."><Feed feed={forecasts}>{prediction=>prediction.forecasts.length?<div className="rows">{prediction.forecasts.filter(p=>!filters.corridor||p.corridor===filters.corridor).map(p=><Row key={p.corridor} title={p.corridor} detail={'Calculado '+dateTime(p.predictedAt)+' · Horizonte '+dateTime(p.targetAt)}><span className="tag neutral">{Math.round(p.current*100)}% observado</span><span className="tag info">{Math.round(p.score*100)}% previsto</span></Row>)}</div>:<Empty title="Sin predicciones disponibles">Se necesitan observaciones recientes de la red.</Empty>}</Feed></Panel><Panel className="wide-panel" title="Serie temporal de la red" description={data.granularity==='hour'?'Agrupación por hora':'Agrupación por día'}>
         <DataTable label="Serie histórica de observaciones" rows={data.trend??[]} columns={[
           {id:'time',header:'Inicio del intervalo',cell:({row})=>dateTime(row.original.start)},
           {accessorKey:'positions',header:'Posiciones'}, {accessorKey:'flow',header:'Pasos'},
@@ -91,7 +95,7 @@ export function Indicators() {
         </div>}</Feed></div>
       </Panel>}
     </>}</Feed>
-  </>;
+  </div>;
 }
 const paidModes=['bus','metro','scooter','bicycle','carpool'] as const;
 const amount=z.string().regex(/^\d{1,4}([.,]\d{1,2})?$/,'Introduce un importe con hasta dos decimales.').refine(value=>Number(value.replace(',','.'))<=1000,'Máximo Bs 1.000.');
@@ -109,6 +113,9 @@ export function Tariffs({actor}:{actor:Actor}) {
   const [draft,setDraft]=useState<Fare|null>(null);
   const [review,setReview]=useState<Review|null>(null);
   const [base,setBase]=useState(0);
+  const [selectedVersion,setSelectedVersion]=useState<Fare|null>(null);
+  const [fareSearch,setFareSearch]=useState('');
+  const [fareState,setFareState]=useState('');
   const {register,handleSubmit,formState:{errors,isDirty},reset,watch}=useForm<FareForm>({resolver:zodResolver(fareForm),shouldFocusError:false});
   function hydrate(fare:Fare) {
     reset({...Object.fromEntries(paidModes.map(key=>[key,(fare.amounts[key]/100).toFixed(2)])) as Pick<FareForm,typeof paidModes[number]>,
@@ -123,14 +130,13 @@ export function Tariffs({actor}:{actor:Actor}) {
   const body=(form:FareForm)=>({baseVersion:base,amounts:{...Object.fromEntries(paidModes.map(key=>[key,toCents(form[key])])),walk:0},
     discount:toCents(form.discount),transferMinutes:Number(form.transferMinutes),
     effectiveAt:form.effectiveAt?new Date(form.effectiveAt+'-04:00').toISOString():new Date().toISOString(),reason:form.reason});
-  return <><PageHeader section="Política tarifaria" title="Tarifas de movilidad" description="Compara reglas y publica nuevas versiones con trazabilidad regulatoria."/>
-    <Feed feed={feed}>{data=><>
-      <Panel title="Tarifa vigente" description={data.current.reason} action={<Badge state={data.current.status}/>}>
+  return <div className="tariffs-page"><PageHeader section="Política tarifaria" title="Tarifas de movilidad" description="Compara reglas y publica nuevas versiones con trazabilidad regulatoria."/>
+    <p className="callout info">Los viajes activos conservan la versión aceptada al inicio · Importes de laboratorio, no tarifas oficiales.</p><Feed feed={feed}>{data=>{const selected=selectedVersion??data.current;return <><div className="fare-workspace"><Panel title="Catálogo de versiones"><div className="filter-bar"><Field id="fare-search" label="Buscar versión"><input id="fare-search" placeholder="Ej. v3" value={fareSearch} onChange={e=>setFareSearch(e.target.value)}/></Field><Field id="fare-state" label="Estado"><select id="fare-state" value={fareState} onChange={e=>setFareState(e.target.value)}><option value="">Todos</option>{['ACTIVE','SCHEDULED','DRAFT','SUPERSEDED'].map(v=><option key={v}>{v}</option>)}</select></Field></div><DataTable label="Catálogo de tarifas" rows={[...data.versions,...(hasPermission?data.drafts:[])].filter(v=>(!fareSearch||('v'+v.version).includes(fareSearch.toLowerCase()))&&(!fareState||v.status===fareState))} columns={[{id:'version',header:'Versión',cell:({row})=><button className="text-button" onClick={()=>setSelectedVersion(row.original)}>{'v'+row.original.version}</button>},{id:'date',header:'Vigencia',cell:({row})=>dateTime(row.original.effectiveAt)},{id:'state',header:'Estado',cell:({row})=><Badge state={row.original.status}/>}]}/></Panel><Panel title={'Detalle de tarifa v'+selected.version} action={<Badge state={selected.status}/>}><div className="content-pad"><div className="review-strip"><div><small>Moneda</small><strong>{selected.currency}</strong></div><div><small>Vigente desde</small><strong>{dateTime(selected.effectiveAt)}</strong></div></div><h3>Reglas de cobro por modo</h3>{Object.entries(selected.amounts).map(([mode,value])=><Row key={mode} title={modeNames[mode]??mode}><strong>{formatMoney(value)}</strong></Row>)}<h3>Regla multimodal</h3><p className="callout info">Descuento por transbordo: {formatMoney(selected.discount)} dentro de {selected.transferMinutes} minutos.</p><p>{selected.reason}</p><small>Publicado por: {selected.actor}</small>{hasPermission&&<a className="button primary full" href="#fare-editor" onClick={()=>hydrate({...selected,version:data.current.version})}>Crear versión a partir de esta</a>}</div></Panel></div><div className="fare-current"><Panel title="Tarifa vigente" description={data.current.reason} action={<Badge state={data.current.status}/>}>
         <div className="content-pad summary-grid"><div><small>Versión</small><strong>v{data.current.version}</strong></div><div><small>Moneda</small><strong>BOB · bolivianos</strong></div>
           <div><small>Vigente desde</small><strong>{dateTime(data.current.effectiveAt)}</strong></div>
           <div><small>Descuento por transbordo</small><strong>{formatMoney(data.current.discount)}</strong></div></div>
       </Panel>
-      {hasPermission&&<Panel title="Nueva versión de tarifa" description="Los viajes en curso conservan la versión que aceptaron al iniciar." className="wide-panel form-panel">
+      </div><div id="fare-editor">{hasPermission&&<Panel title="Nueva versión de tarifa" description="Los viajes en curso conservan la versión que aceptaron al iniciar." className="wide-panel form-panel">
         <div className="content-pad"><Form onSubmit={handleSubmit(form=>void action.run<Review>('payments/preview',body(form),r=>{setReview(r);setDraft(null);setSignature(JSON.stringify(form));}),()=>setAttempt(n=>n+1))}>
           <ErrorSummary errors={Object.fromEntries(Object.entries(errors).map(([k,v])=>['fare-'+k,v.message]))} attempt={attempt}/>
           {base!==data.current.version&&<div className="callout warning"><Activity/><div><strong>La versión vigente cambió.</strong><button type="button" className="text-button" onClick={()=>{setBase(data.current.version);setReview(null);setDraft(null);}}>Usar la nueva versión base y mantener mis importes</button></div></div>}
@@ -156,7 +162,7 @@ export function Tariffs({actor}:{actor:Actor}) {
               setDraft(null);setReview(null);action.setMessage('Versión v'+published.version+' '+(published.status==='SCHEDULED'?'programada.':'publicada y vigente.'));
             })}><p>{values.reason}</p><p>La operación quedará registrada y los viajes activos conservarán su tarifa.</p></Confirm>}
         </div>}<Feedback action={action}/></div>
-      </Panel>}
+      </Panel>}</div>
       <Panel className="wide-panel" title="Historial de versiones" description="Versiones publicadas y vigencia registrada.">
         <DataTable label="Historial de tarifas" rows={data.versions} columns={[{id:'version',header:'Versión',cell:({row})=>'v'+row.original.version},{id:'state',header:'Estado',cell:({row})=><Badge state={row.original.status}/>},
           {id:'date',header:'Desde',cell:({row})=>dateTime(row.original.effectiveAt)},{accessorKey:'reason',header:'Motivo'}]}/>
@@ -164,8 +170,8 @@ export function Tariffs({actor}:{actor:Actor}) {
           <button className="button secondary" onClick={()=>{hydrate({...d,version:data.current.version});const form={...Object.fromEntries(paidModes.map(key=>[key,(d.amounts[key]/100).toFixed(2)])),
             discount:(d.discount/100).toFixed(2),transferMinutes:String(d.transferMinutes),reason:d.reason,effectiveAt:''} as FareForm;reset(form);setDraft(null);}}>Cargar valores</button></Row>)}</div></details>}
       </Panel>
-    </>}</Feed>
-  </>;
+    </>;}}</Feed>
+  </div>;
 }
 const eventLabels:Record<string,string>={BusRerouted:'Ruta aplicada',RerouteFailed:'Desvío sin alternativa',RerouteAcknowledged:'Acuse del conductor',
   TariffVersionPublished:'Tarifa publicada',TariffVersionActivated:'Tarifa activada',NotificationDeliveryUpdated:'Entrega de aviso'};
@@ -189,6 +195,7 @@ export function Audit() {
   const [verify,setVerify]=useState<null|{valid:boolean;records:number;missing?:string[]}>(null);
   const action=useAction();
   const feed=useFeed<AuditResponse>('audit-analytics/audit'+query({...filters,page:String(page)}),10000);
+  useEffect(()=>{if(!record&&feed.data?.rows[0]) setRecord(feed.data.rows[0]);},[feed.data,record]);
   const causal=useFeed<AuditResponse>('audit-analytics/case?correlation='+encodeURIComponent(record?.entry.correlationId??''),undefined,Boolean(record));
   const {register,handleSubmit,formState:{errors},reset}=useForm<AuditFilters>({resolver:zodResolver(auditFilters),defaultValues:{...quarter,type:'',entity:'',actor:'',correlation:''},shouldFocusError:false});
   async function reconcile() {
@@ -197,7 +204,7 @@ export function Audit() {
       setVerify({...result.integrity,missing:result.missing});
     } catch(cause) {action.setError(cause as APIError);}
   }
-  return <><PageHeader section="Regulación y trazabilidad" title="Auditoría de decisiones" description="Consulta cambios de ruta y tarifas con su evidencia y cadena causal.">
+  return <div className="audit-page"><PageHeader section="Regulación y trazabilidad" title="Auditoría de decisiones" description="Consulta cambios de ruta y tarifas con su evidencia y cadena causal.">
     <button className="button secondary" onClick={()=>void reconcile()}><ShieldCheck size={17}/> Verificar y conciliar</button></PageHeader>
     {verify&&<div className={'callout '+(verify.valid&&verify.missing?.length===0?'success':'warning')} role="status"><ShieldCheck/><div>
       <strong>{verify.valid?'Cadena íntegra':'Se detectó una discrepancia en la cadena'} · {verify.records} registros</strong>
@@ -217,23 +224,23 @@ export function Audit() {
         </div></details>
         <div className="actions"><button className="button primary">Aplicar filtros</button><button type="button" className="button quiet" onClick={()=>{reset();setFilters(period(quarter.from,quarter.to));setPage(1);setRecord(null);}}>Restaurar trimestre</button></div>
       </Form></div></Panel>
-    <Panel className="wide-panel" title="Registro regulatorio" description={feed.data?feed.data.total+' coincidencias con los filtros aplicados':undefined}
+    <div className="audit-summary"><div><strong>{feed.data?.total??0}</strong><span>Registros del período</span></div><div><strong>{verify?verify.records:'—'}</strong><span>{verify?.valid?'Cadena íntegra':'Verificación disponible'}</span></div><div><strong>{verify?.missing?.length??'—'}</strong><span>Pendientes de conciliación</span></div><p>Datos de demostración · Sin información de pasajeros.</p></div><div className="audit-workspace"><Panel className="wide-panel" title="Registro regulatorio" description={feed.data?feed.data.total+' coincidencias con los filtros aplicados':undefined}
       action={<Confirm label="Exportar evidencia" title="Exportar resultados filtrados" secondary disabled={action.pending||!feed.data} onConfirm={()=>void action.run('audit-analytics/export',Object.fromEntries(Object.entries(filters).filter(([,v])=>v)),value=>download('urbanflow-auditoria',value))}>
         <p>{feed.data?.total??0} registros. El archivo incluye período, filtros, verificación y referencia de exportación.</p></Confirm>}>
       <Feed feed={feed}>{data=><><DataTable label="Registro regulatorio" rows={data.rows} columns={[
-        {id:'date',header:'Fecha y hora',cell:({row})=>dateTime(row.original.entry.occurredAt)},{id:'kind',header:'Evidencia',cell:({row})=>eventLabels[row.original.entry.eventType]},
+        {id:'date',header:'Fecha y hora',cell:({row})=>dateTime(row.original.entry.occurredAt)},{id:'kind',header:'Evidencia',cell:({row})=>eventLabels[row.original.entry.eventType]??row.original.entry.eventType},
         {id:'entity',header:'Entidad',cell:({row})=>row.original.entry.entityId},{id:'result',header:'Resultado',cell:({row})=><Badge state={row.original.entry.result??'PENDING'}/>},
         {id:'detail',header:'Detalle',cell:({row})=><button className="text-button" onClick={()=>setRecord(row.original)}>Ver registro</button>},
       ]}/><div className="content-pad actions"><button className="button secondary" disabled={page===1} onClick={()=>setPage(p=>p-1)}>Anterior</button><span>Página {page}</span>
         <button className="button secondary" disabled={page*25>=data.total} onClick={()=>setPage(p=>p+1)}>Siguiente</button></div></>}</Feed>
       <div className="feedback-wrap"><Feedback action={action}/></div>
     </Panel>
-    {record&&<Panel className="wide-panel" title={eventLabels[record.entry.eventType]} description={record.entry.reason??'Detalle y correlación del registro'}>
+    {record&&<Panel className="wide-panel" title={eventLabels[record.entry.eventType]??record.entry.eventType} description={record.entry.reason??'Detalle y correlación del registro'}>
       <div className="content-pad flow-stack"><div className="review-strip"><div><small>Actor</small><strong>{record.entry.actorId}</strong></div><div><small>Correlación</small><code className="breakable">{record.entry.correlationId}</code></div></div>
         <div className="field-grid"><div><h3>Antes</h3><pre>{JSON.stringify(record.entry.before,null,2)}</pre></div><div><h3>Después</h3><pre>{JSON.stringify(record.entry.after,null,2)}</pre></div></div>
         <h3>Datos de evidencia</h3><pre>{JSON.stringify(record.entry.evidence,null,2)}</pre><h3>Cadena causal</h3>
         <Feed feed={causal}>{results=><div className="rows">{[...results.rows].reverse().map(r=><Row key={r.seq} title={eventLabels[r.entry.eventType]} detail={dateTime(r.entry.occurredAt)}><Badge state={r.entry.result??'PENDING'}/></Row>)}</div>}</Feed>
       </div>
-    </Panel>}
-  </>;
+    </Panel>}{!record&&<Panel title="Detalle del evento"><Empty title="Selecciona un registro">Consulta el motivo, el antes y después y la cadena causal del evento.</Empty></Panel>}</div>
+  </div>;
 }

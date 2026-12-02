@@ -30,6 +30,24 @@ function formatInputValue(cents:number) {
   return (cents/100).toFixed(2).replace('.',',');
 }
 
+export function RecentTopupsPanel({topups}:{topups?:TopupRecord[]}) {
+  const check=useAction();
+  const list=topups??[];
+  return <Panel title="Recargas" description="Recarga tu billetera de laboratorio mediante el adaptador financiero de pruebas."
+    action={<NavLink className="button primary" to="/app/pagos/recargar"><Plus size={16}/> Recargar saldo</NavLink>}>
+    <div className="content-pad"><Feedback action={check}/></div>
+    {list.length?<div className="rows">{list.map(item=><Row key={item.id}
+      title={'+ '+formatMoney(item.amount)}
+      detail={<>{dateTime(item.createdAt)} · {item.reference??'Esperando confirmación del adaptador'}</>}>
+      <Badge state={item.state}/>
+      {item.state==='PENDING'&&<button type="button" className="button secondary" disabled={check.pending}
+        onClick={()=>void check.run<TopupRecord>('payments/topup-check',{topupId:item.id},res=>{
+          check.setMessage(res.state==='CONFIRMED'?'Recarga confirmada y acreditada.':'La recarga sigue pendiente en el adaptador.');
+        })}><RefreshCw size={15}/> Consultar estado</button>}
+    </Row>)}</div>:<Empty title="Sin recargas registradas">Usa «Recargar saldo» para añadir fondos de laboratorio a tu billetera.</Empty>}
+  </Panel>;
+}
+
 export function WalletOverview() {
   const feed=useFeed<WalletData>('payments/wallet',5000);
   const check=useAction();
