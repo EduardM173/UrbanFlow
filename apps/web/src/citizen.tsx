@@ -4,7 +4,7 @@ import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {z} from 'zod';
 import {QRCodeSVG} from 'qrcode.react';
-import {ArrowDownUp,ArrowRight,Bike,Bus,CarFront,Check,ChevronRight,Clock3,Coins,Footprints,Leaf,LocateFixed,MapPin,Route as RouteIcon,ScanLine,Search,ShieldCheck,TrainFront,TriangleAlert,Wallet as WalletIcon,Zap} from 'lucide-react';
+import {ArrowDownUp,ArrowRight,Battery,Bike,Bus,CarFront,Check,ChevronRight,Clock3,Coins,Footprints,LayoutGrid,Leaf,LocateFixed,MapPin,Route as RouteIcon,ScanLine,Search,ShieldCheck,TrainFront,TriangleAlert,Wallet as WalletIcon,Zap} from 'lucide-react';
 import {api,dateTime,download,formatMoney,localTime,modeNames,useAction,useFeed,type Actor} from './api';
 import {Badge,Confirm,Empty,ErrorSummary,Feedback,Feed,Field,Form,PageHeader,Panel,Row} from './ui';
 import {MapPanel,Mode,type Link,type Point,type Vehicle} from './map';
@@ -231,6 +231,23 @@ export function DamageForm({vehicleId}:{vehicleId:string}) {
     <Feedback action={action}/><div className="actions">{isDirty&&<Confirm label="Descartar cambios" title="Descartar el reporte sin enviarlo" secondary onConfirm={()=>reset()}><p>Se perderá la descripción que ingresaste.</p></Confirm>}<button className="button primary" disabled={action.pending}>Registrar incidencia</button></div>
   </Form>;
 }
+const providerNames:Record<string,string>={'velo-ciudad':'MoviRed','bici-sierra':'EcoBici'};
+const providerLabel=(org:string)=>providerNames[org]??org;
+const batteryTone=(battery:number)=>battery>=50?'':battery>=20?'warn':'low';
+const fleetFilters=[{value:'',label:'Todos',Icon:LayoutGrid},{value:'bicycle',label:'Bicicletas',Icon:Bike},{value:'scooter',label:'Scooters',Icon:Zap}] as const;
+function FleetCard({vehicle,selected,onSelect}:{vehicle:Shared;selected:boolean;onSelect:()=>void}) {
+  const tone=batteryTone(vehicle.battery);
+  return <button type="button" className={'fleet-card '+(selected?'selected':'')} aria-pressed={selected} onClick={onSelect}>
+    <span className="fleet-card-top">
+      <span className="fleet-code"><strong>{vehicle.id}</strong><small>{providerLabel(vehicle.organization)} · {vehicle.stationName}</small></span>
+      {vehicle.state==='AVAILABLE'?<span className="badge success"><i/>Disponible</span>:<Badge state={vehicle.state}/>}
+    </span>
+    <span className="fleet-battery">
+      <span className="battery-label"><span><Battery size={14}/> Batería</span><strong>{vehicle.battery}%</strong></span>
+      <span className="battery-track"><span className={'battery-fill '+tone} style={{width:Math.max(0,Math.min(100,vehicle.battery))+'%'}}/></span>
+    </span>
+  </button>;
+}
 export function Mobility() {
   const feed=useFeed<{vehicles:Shared[];reservations:Reservation[]}>('shared-mobility/fleet',3000);
   const trips=useFeed<Trips>(tripsPath,4000);
@@ -238,6 +255,7 @@ export function Mobility() {
   const action=useAction();
   const [station,setStation]=useState('');
   const [mode,setMode]=useState('');
+  const [search,setSearch]=useState('');
   const [selected,setSelected]=useState<Shared|null>(null);
   const active=trips.data?.current;
   const names=(id?:string)=>catalog.data?.points.find(p=>p.id===id)?.name??id;
@@ -251,12 +269,21 @@ export function Mobility() {
     <PageHeader section="Ciudadanía" title="Movilidad compartida" description="Encuentra una bicicleta o scooter disponible">
       <span className="lab-label mobility-env"><ShieldCheck size={16}/> Entorno de demostración · Sin integración con dispositivos reales</span>
     </PageHeader>
-    <Feed feed={feed}>{data=><div className="mobility-grid">
+    <Feed feed={feed}>{data=>{
+      const term=search.trim().toLowerCase();
+      const filtered=data.vehicles.filter(vehicle=>(!mode||vehicle.mode===mode)&&(!term||[vehicle.id,vehicle.name,vehicle.stationName,vehicle.station,providerLabel(vehicle.organization)].join(' ').toLowerCase().includes(term)));
+      const available=filtered.filter(vehicle=>vehicle.state==='AVAILABLE').length;
+      return <div className="mobility-grid">
       <section className="mobility-col mobility-fleet" aria-label="Unidades disponibles">
-        <Panel title="Unidades de la red" description="La disponibilidad cambia al confirmar cada reserva.">
-          <div className="filter-bar"><Field id="scope-mode" label="Modo"><select id="scope-mode" value={mode} onChange={e=>setMode(e.target.value)}><option value="">Todos</option><option value="scooter">Scooter</option><option value="bicycle">Bicicleta</option></select></Field></div>
-          <div className="rows">{data.vehicles.filter(v=>!mode||v.mode===mode).map(vehicle=><Row key={vehicle.id} title={vehicle.name}
-            detail={<><Mode mode={vehicle.mode}/> · {vehicle.stationName} · {vehicle.battery}% batería</>}><Badge state={vehicle.state}/><button type="button" className="button secondary" onClick={()=>setSelected(vehicle)}>Ver unidad</button></Row>)}</div>
+        <Panel title="Flota compartida" description="Disponibilidad confirmada por el servicio.">
+          <div className="mobility-filters">
+            <label className="mobility-search"><Search size={17} aria-hidden="true"/><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar estación o zona" aria-label="Buscar por estación o zona"/></label>
+            <div className="mobility-filter-buttons" role="group" aria-label="Filtrar por tipo de unidad">
+              {fleetFilters.map(({value,label,Icon})=><button key={value||'all'} type="button" className={'mobility-filter '+(mode===value?'active':'')} aria-pressed={mode===value} onClick={()=>setMode(value)}><Icon size={18}/><span>{label}</span></button>)}
+            </div>
+          </div>
+          <div className="mobility-count"><strong>Vehículos disponibles ({available})</strong><span>{filtered.length} en total</span></div>
+          <div className="fleet-list">{filtered.length?filtered.map(vehicle=><FleetCard key={vehicle.id} vehicle={vehicle} selected={selected?.id===vehicle.id} onSelect={()=>setSelected(vehicle)}/>):<Empty title="Sin unidades para este filtro">Prueba con otra estación, zona o tipo.</Empty>}</div>
         </Panel>
       </section>
       <section className="mobility-col mobility-center" aria-label="Mapa y reserva">
@@ -288,7 +315,7 @@ export function Mobility() {
           </div>
         </Panel>
       </aside>
-    </div>}</Feed>
+    </div>;}}</Feed>
   </div>;
 }
 export function Wallet() {
