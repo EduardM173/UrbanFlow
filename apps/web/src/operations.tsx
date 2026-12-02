@@ -34,12 +34,12 @@ export function Driver() {
   const catalog=useFeed<Catalog>('routing/catalog');
   const action=useAction();
   const name=(id:string)=>catalog.data?.points.find(p=>p.id===id)?.name??id;
-  return <><PageHeader section="Operación de transporte" title="Mi servicio" description="Consulta las próximas paradas y confirma los avisos cuando estés detenido."/>
+  return <div className="driver-page"><PageHeader section="Operación de transporte" title="Mi servicio" description="Consulta las próximas paradas y confirma los avisos cuando estés detenido."/>
     <Feed feed={feed}>{services=>services.length?<>{services.map(service=>{
       const sample=live.data?.vehicles.find(v=>v.serviceId===service.id);
       const last=live.data?.arrivals.find(item=>item.serviceId===service.id);
       const next=service.path.find(l=>l.from===last?.stopId)?.to??service.path[0]?.from;
-      return <div key={service.id} className="split-grid">
+      return <div key={service.id} className="driver-workspace"><div className="service-banner"><span className="icon-tile"><Bus/></span><strong>{service.vehicleId}</strong><span className="tag info">Ruta v{service.version}</span><span>Servicio {service.id}</span><span>{service.path[0]?name(service.path[0].from):'Origen'} → {service.path.length?name(service.path[service.path.length-1].to):'Destino'}</span><Badge state={service.state}/></div>
         <Panel title={'Servicio '+service.id} description={'Vehículo '+service.vehicleId+' · Ruta operativa v'+service.version} action={<Badge state={service.state}/>}>
           <div className="content-pad">
             <div className="key-row"><span className="icon-tile"><MapPin size={21}/></span><div><small>Próxima parada del recorrido</small><strong>{next?name(next):'Sin recorrido'}</strong></div></div>
@@ -57,10 +57,10 @@ export function Driver() {
                 submit={reason=>void action.run('routing/driver-incident',{serviceId:service.id,reason},()=>action.setMessage('Incidencia registrada.'))}/></div></details></div>}
           </div>
         </Panel>
-        <MapPanel points={catalog.data?.points} active={service.path} vehicles={sample?[sample]:[]} title="Recorrido asignado"/>
+        <MapPanel illustrated points={catalog.data?.points} active={service.path} vehicles={sample?[sample]:[]} title="Recorrido asignado"/>
       </div>;
     })}<Notices embedded driver/></>:<Empty title="No hay servicio asignado">Contacta al operador de tráfico si esperabas una asignación.</Empty>}</Feed>
-  </>;
+  </div>;
 }
 type Notice={id:string;title:string;message:string;delivery:string;at:string;readAt?:string;ackAt?:string;eventType:string};
 export function Notices({embedded=false,driver=false}:{embedded?:boolean;driver?:boolean}) {
@@ -106,15 +106,15 @@ export function Traffic() {
   const [mode,setMode]=useState('');
   const [selected,setSelected]=useState('');
   const [decision,setDecision]=useState<Decision>();
-  return <><PageHeader section="Control operativo" title="Centro de tráfico" description="Supervisa posiciones observadas, prioridad semafórica y desvíos activos."><span className="lab-label"><i/> Controlador de laboratorio</span></PageHeader>
-    <div className="planner-grid traffic-grid">
+  return <div className="traffic-page"><PageHeader section="Control operativo" title="Centro de tráfico" description="Supervisa posiciones observadas, prioridad semafórica y desvíos activos."><span className="lab-label"><i/> Controlador de laboratorio</span></PageHeader>
+    <div className="control-stats">{[[live.data?.vehicles.length??0,'Vehículos observados'],[live.data?.vehicles.filter(v=>(v.delaySec??0)>300).length??0,'Retrasos > 5 min'],[feed.data?.priority.filter(p=>['ACCEPTED','EXECUTING','REQUESTED'].includes(p.state)).length??0,'Prioridades activas'],[feed.data?.incidents.length??0,'Incidencias registradas']].map(([value,label])=><div key={label}><span className="icon-tile"><Bus/></span><div><strong>{value}</strong><p>{label}</p></div></div>)}</div><div className="planner-grid traffic-grid">
       <Panel title="Estado de la red"><div className="content-pad">
         <Field id="traffic-mode" label="Modo de transporte"><select value={mode} id="traffic-mode" onChange={e=>setMode(e.target.value)}><option value="">Todos</option><option value="bus">Bus</option><option value="metro">Metro</option></select></Field>
         <Feed feed={live}>{data=><><p className="small">Consulta {localTime(data.asOf)} · Frescura hasta {data.freshSeconds} s</p>
           {data.vehicles.length?data.vehicles.filter(v=>!mode||v.mode===mode).map(v=><Row key={v.vehicleId} title={<><Mode mode={v.mode}/> {v.vehicleId}</>}
             detail={<>{localTime(v.observedAt)} · {v.fresh?'Actualizado':'GPS desactualizado'}</>}>{v.delaySec!==undefined&&<span className="tag warning">{Math.max(0,Math.round(v.delaySec/60))} min de retraso</span>}</Row>):<Empty title="Sin posiciones operativas">Esperando observaciones GPS de laboratorio.</Empty>}</>}</Feed>
       </div></Panel>
-      <MapPanel points={catalog.data?.points} links={catalog.data?.links.filter(l=>!mode||l.mode===mode)} vehicles={live.data?.vehicles.filter(v=>!mode||v.mode===mode)} title="Mapa operativo"/>
+      <MapPanel illustrated points={catalog.data?.points} links={catalog.data?.links.filter(l=>!mode||l.mode===mode)} vehicles={live.data?.vehicles.filter(v=>!mode||v.mode===mode)} title="Mapa operativo"/>
     </div>
     <Feed feed={feed}>{data=><>
       <Panel className="wide-panel" title="Prioridad semafórica" description="Solicitudes del simulador con confirmación bidireccional." action={<Badge state={data.controller.disabled?'disabled':'enabled'}/>}>
@@ -143,7 +143,7 @@ export function Traffic() {
             <p className="small">{decision.elapsedMs===undefined?'Aplicación sin registrar':decision.elapsedMs+' ms de detección a aplicación'} · {decision.correlationId}</p></div>}
         </Panel>
       </div>
-    </>}</Feed></>;
+    </>}</Feed></div>;
 }
 type FleetVehicle={id:string;name:string;mode:string;org:string;station:string;battery:number;state:string};
 export function Provider({actor}:{actor:Actor}) {
