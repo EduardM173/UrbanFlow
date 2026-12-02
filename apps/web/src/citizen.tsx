@@ -4,10 +4,10 @@ import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {z} from 'zod';
 import {QRCodeSVG} from 'qrcode.react';
-import {ArrowDownUp,ArrowRight,Bike,Bus,CarFront,Check,ChevronRight,Clock3,Coins,Footprints,Leaf,LocateFixed,MapPin,Route as RouteIcon,ScanLine,Search,TrainFront,TriangleAlert,Wallet as WalletIcon,Zap} from 'lucide-react';
+import {ArrowDownUp,ArrowRight,Battery,Bike,Bus,CarFront,Check,ChevronRight,Clock3,Coins,Footprints,LayoutGrid,Leaf,LocateFixed,MapPin,Route as RouteIcon,ScanLine,Search,ShieldCheck,TrainFront,TriangleAlert,Wallet as WalletIcon,Zap} from 'lucide-react';
 import {api,dateTime,download,formatMoney,localTime,modeNames,useAction,useFeed,type Actor} from './api';
 import {Badge,Confirm,Empty,ErrorSummary,Feedback,Feed,Field,Form,PageHeader,Panel,Row} from './ui';
-import {MapPanel,Mode,type Link,type Point,type Vehicle} from './map';
+import {MapPanel,MobilityMap,Mode,type Link,type Point,type Vehicle} from './map';
 import {RecentTopupsPanel,type WalletData} from './topup';
 
 export type Catalog={points:Point[];links:Link[];source:string};
@@ -16,7 +16,7 @@ type Option={quoteId:string;minutes:number;price:number;co2:number;expiresAt:str
 type Trip={id:string;status:string;funds:string;fareVersion:number;version:number;actual:number;estimated:number;startedAt:string;closedAt?:string;
   receipt?:string;locationAllowed:boolean;sharedPermit?:string;option?:Option;verified:{leg:string;mode:string;channel:string;price:number;at:string}[]};
 type Trips={current:Trip|null;history:Trip[]};
-type Shared={id:string;name:string;mode:string;station:string;battery:number;state:string;organization:string;stationName:string};
+type Shared={id:string;name:string;mode:string;station:string;battery:number;state:string;organization:string;stationName:string;lat?:number;lon?:number};
 type Reservation={id:string;vehicleId:string;tripId:string;state:string;expiresAt:string;destination?:string;fault?:boolean;price?:number};
 const tripsPath='routing/trips';
 const travelIcons={bus:Bus, metro:TrainFront, bicycle:Bike, scooter:Bike, walk:Footprints, carpool:CarFront};
@@ -232,15 +232,51 @@ export function DamageForm({vehicleId}:{vehicleId:string}) {
     <Feedback action={action}/><div className="actions">{isDirty&&<Confirm label="Descartar cambios" title="Descartar el reporte sin enviarlo" secondary onConfirm={()=>reset()}><p>Se perderá la descripción que ingresaste.</p></Confirm>}<button className="button primary" disabled={action.pending}>Registrar incidencia</button></div>
   </Form>;
 }
+const providerNames:Record<string,string>={'velo-ciudad':'MoviRed','bici-sierra':'EcoBici'};
+const providerLabel=(org:string)=>providerNames[org]??org;
+const batteryTone=(battery:number)=>battery>=50?'':battery>=20?'warn':'low';
+const fleetFilters=[{value:'',label:'Todos',Icon:LayoutGrid},{value:'bicycle',label:'Bicicletas',Icon:Bike},{value:'scooter',label:'Scooters',Icon:Zap}] as const;
+function FleetCard({vehicle,selected,onSelect}:{vehicle:Shared;selected:boolean;onSelect:()=>void}) {
+  const tone=batteryTone(vehicle.battery);
+  return <button type="button" className={'fleet-card '+(selected?'selected':'')} aria-pressed={selected} onClick={onSelect}>
+    <span className="fleet-card-top">
+      <span className="fleet-code"><strong>{vehicle.id}</strong><small>{providerLabel(vehicle.organization)} · {vehicle.stationName}</small></span>
+      {vehicle.state==='AVAILABLE'?<span className="badge success"><i/>Disponible</span>:<Badge state={vehicle.state}/>}
+    </span>
+    <span className="fleet-battery">
+      <span className="battery-label"><span><Battery size={14}/> Batería</span><strong>{vehicle.battery}%</strong></span>
+      <span className="battery-track"><span className={'battery-fill '+tone} style={{width:Math.max(0,Math.min(100,vehicle.battery))+'%'}}/></span>
+    </span>
+  </button>;
+}
+const activeReservationStates=['RESERVED','RESERVE_PENDING','IN_USE','UNKNOWN','LOCK_PENDING','UNLOCK_PENDING'];
+function useNow(interval=1000) {
+  const [now,setNow]=useState(Date.now());
+  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),interval);return()=>clearInterval(timer);},[interval]);
+  return now;
+}
+function countdown(ms:number) {
+  const total=Math.max(0,Math.ceil(ms/1000));
+  return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');
+}
+function distanceM(a:{lat:number;lon:number},b:{lat:number;lon:number}) {
+  const rad=Math.PI/180;
+  const h=Math.sin((b.lat-a.lat)*rad/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((b.lon-a.lon)*rad/2)**2;
+  return 12742000*Math.asin(Math.min(1,Math.sqrt(h)));
+}
+const maxSpeed=(mode:string)=>mode==='scooter'?25:20;
 export function Mobility() {
   const feed=useFeed<{vehicles:Shared[];reservations:Reservation[]}>('shared-mobility/fleet',3000);
   const trips=useFeed<Trips>(tripsPath,4000);
   const catalog=useFeed<Catalog>('routing/catalog');
+  const wallet=useFeed<{available:number}>('payments/wallet',5000);
   const action=useAction();
   const [station,setStation]=useState('');
   const [mode,setMode]=useState('');
   const [search,setSearch]=useState('');
   const [selected,setSelected]=useState<Shared|null>(null);
+  const [showDamage,setShowDamage]=useState(false);
+  const now=useNow();
   useEffect(()=>{if(!selected&&feed.data?.vehicles[0]) setSelected(feed.data.vehicles[0]);},[feed.data,selected]);
   const active=trips.data?.current;
   const names=(id?:string)=>catalog.data?.points.find(p=>p.id===id)?.name??id;
@@ -250,35 +286,124 @@ export function Mobility() {
     else if(result.state==='UNKNOWN') action.setMessage('El estado es incierto. Consulta el dispositivo antes de intentar otra maniobra.');
     else if(result.fault) action.setMessage('El dispositivo rechazó la maniobra. Revisa la reserva.');
   });}
-  return <>
-    <PageHeader section="Ciudadanía" title="Movilidad compartida" description="Consulta estaciones, reserva una unidad y verifica la devolución desde tu viaje."/>
-    <div className="mobility-page"><p className="callout info">Entorno de demostración · Sin integración con dispositivos reales.</p><Feed feed={feed}>{data=><div className="mobility-workspace">
-      <Panel title="Unidades de la red" description="La disponibilidad cambia al confirmar cada reserva.">
-        <div className="filter-bar"><Field id="mobility-search" label="Buscar por estación o zona"><input id="mobility-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Estación o vehículo"/></Field><fieldset className="vehicle-types"><legend>Tipo de vehículo</legend>{[['','Todos'],['bicycle','Bicicletas'],['scooter','Scooters']].map(([value,label])=><button key={value} type="button" aria-pressed={mode===value} className={mode===value?'selected':''} onClick={()=>setMode(value)}><TravelIcon mode={value||'walk'}/>{label}</button>)}</fieldset></div>
-        <div className="rows">{data.vehicles.filter(v=>(!mode||v.mode===mode)&&(!search||(v.stationName+' '+v.name).toLowerCase().includes(search.toLowerCase()))).map(vehicle=><Row key={vehicle.id} title={vehicle.name}
-          detail={<><Mode mode={vehicle.mode}/> · {vehicle.stationName} · {vehicle.battery}% batería</>}><Badge state={vehicle.state}/><button type="button" className="button secondary" onClick={()=>setSelected(vehicle)}>Ver unidad</button></Row>)}</div>
-      </Panel>
-      <div className="mobility-map"><MapPanel illustrated points={catalog.data?.points} vehicles={data.vehicles.flatMap(v=>{const p=catalog.data?.points.find(p=>p.id===v.station);return p?[{vehicleId:v.name,serviceId:v.id,lat:p.lat,lon:p.lon,mode:v.mode,fresh:v.state==='AVAILABLE',observedAt:new Date().toISOString()}]:[];})} focused={selected?.station} choose={p=>setSearch(p.name)} title="Disponibilidad en la red"/><Panel title="Mi reserva"><div className="content-pad"><strong>{data.reservations.some(r=>['RESERVED','IN_USE'].includes(r.state))?'Reserva en seguimiento':'No tienes reservas activas'}</strong><p>Selecciona un vehículo disponible y revisa la reserva para continuar.</p></div></Panel></div><Panel title={selected?.name??'Detalle de la unidad'} description={selected?'Revisa los datos de la unidad y el tramo asociado.':'Estado confirmado por el servicio compartido.'}>
-        <div className="content-pad">
-          {selected&&<><div className="vehicle-hero"><TravelIcon mode={selected.mode}/><Badge state={data.vehicles.find(v=>v.id===selected.id)?.state??selected.state}/><strong>{selected.battery}% de batería</strong></div></>}{selected&&<div className="review-strip"><div><small>Estación</small><strong>{selected.stationName}</strong></div><div><small>Proveedor</small><strong>{selected.organization}</strong></div></div>}
-          {selected&&active?.status==='ACTIVE'&&!active.sharedPermit&&<Confirm label="Confirmar reserva" title={'Reservar '+selected.name} onConfirm={()=>void action.run('shared-mobility/reserve',{vehicleId:selected.id,tripId:active.id})} disabled={action.pending||data.vehicles.find(v=>v.id===selected.id)?.state!=='AVAILABLE'}><p>La reserva dura hasta ocho minutos y debe coincidir con la estación y el modo de un tramo del viaje activo.</p>
-            <p>Tarifa del tramo {formatMoney(active.option?.legs.find(l=>l.mode===selected.mode&&l.from===selected.station)?.price??0)} si la unidad coincide con el itinerario.</p></Confirm>}
-          {!active&&<p><NavLink className="text-button" to="/app/mapa">Planifica e inicia un viaje con un tramo compartido.</NavLink></p>}
-          {data.reservations.filter(r=>['RESERVED','RESERVE_PENDING','IN_USE','UNKNOWN','LOCK_PENDING','UNLOCK_PENDING','RETURNED'].includes(r.state)).slice(0,5).map(r=><div className="reservation" key={r.id}>
-            <Row title={r.vehicleId} detail={<>Vigencia {localTime(r.expiresAt)} · Destino {names(r.destination)??'Pendiente'}</>}><Badge state={r.state}/></Row>
-            {r.state==='RESERVED'&&<div className="actions"><button className="button primary" disabled={action.pending} onClick={()=>device(r,'UNLOCK')}>Solicitar desbloqueo</button>
-              <Confirm label="Cancelar reserva" secondary title="Liberar la unidad reservada" disabled={action.pending} onConfirm={()=>void action.run('shared-mobility/cancel',{reservationId:r.id})}><p>La unidad volverá al inventario si está en condiciones de operar.</p></Confirm></div>}
-            {r.state==='IN_USE'&&<><Field id="return-station" label="Estación de devolución"><select id="return-station" value={station} onChange={e=>setStation(e.target.value)}><option value="">Selecciona estación</option>{catalog.data?.points.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-              <button className="button primary" disabled={action.pending||!station} onClick={()=>device(r,'LOCK')}>Solicitar bloqueo y devolver</button></>}
-            {['UNKNOWN','LOCK_PENDING','UNLOCK_PENDING'].includes(r.state)&&<button className="button secondary" disabled={action.pending} onClick={()=>device(r,'CHECK')}>Consultar estado del dispositivo</button>}
-            {['IN_USE','RETURNED'].includes(r.state)&&<details className="settings"><summary>Reportar daño</summary><div className="detail-body"><DamageForm vehicleId={r.vehicleId}/></div></details>}
-          </div>)}
-          {!selected&&data.reservations.length===0&&active&&<Empty title="Sin reservas activas">Selecciona una unidad que coincida con tu itinerario.</Empty>}
-          <Feedback action={action}/>
-        </div>
-      </Panel>
-    </div>}</Feed></div>
-  </>;
+  function reserve(vehicle:Shared) {
+    if(!active) return;
+    void action.run<Reservation>('shared-mobility/reserve',{vehicleId:vehicle.id,tripId:active.id},result=>{
+      action.setMessage(result.state==='RESERVED'?'Reserva confirmada. La unidad queda reservada para tu viaje.':'La reserva quedó en estado '+result.state+'.');
+    });
+  }
+  return <div className="mobility-page">
+    <PageHeader section="Ciudadanía" title="Movilidad compartida" description="Encuentra una bicicleta o scooter disponible">
+      <span className="lab-label mobility-env"><ShieldCheck size={16}/> Entorno de demostración · Sin integración con dispositivos reales</span>
+    </PageHeader>
+    <Feed feed={feed}>{data=>{
+      const term=search.trim().toLowerCase();
+      const filtered=data.vehicles.filter(vehicle=>(!mode||vehicle.mode===mode)&&(!term||[vehicle.id,vehicle.name,vehicle.stationName,vehicle.station,providerLabel(vehicle.organization)].join(' ').toLowerCase().includes(term)));
+      const available=filtered.filter(vehicle=>vehicle.state==='AVAILABLE').length;
+      const currentReservation=data.reservations.find(reservation=>activeReservationStates.includes(reservation.state))??null;
+      const remaining=currentReservation?Math.max(0,Date.parse(currentReservation.expiresAt)-now):0;
+      const selectedLive=selected?data.vehicles.find(vehicle=>vehicle.id===selected.id)??selected:null;
+      const referenceId=active?.option?.legs[0]?.from??'central';
+      const reference=catalog.data?.points.find(point=>point.id===referenceId);
+      const selectedPoint=selectedLive?(selectedLive.lat!==undefined&&selectedLive.lon!==undefined?{lat:selectedLive.lat,lon:selectedLive.lon}:catalog.data?.points.find(point=>point.id===selectedLive.station)):undefined;
+      const walkDistance=selectedPoint&&reference?distanceM(reference,selectedPoint):undefined;
+      const fareLeg=active?.option?.legs.find(leg=>leg.mode===selectedLive?.mode&&leg.from===selectedLive?.station);
+      const baseFare=fareLeg?.price??(selectedLive?.mode==='scooter'?300:200);
+      const startFee=Math.min(100,baseFare);
+      const perMinute=Math.max(0,Math.round((baseFare-startFee)/10));
+      const totalFare=startFee+perMinute*10;
+      const canReserve=Boolean(active&&active.status==='ACTIVE'&&!active.sharedPermit&&selectedLive?.state==='AVAILABLE');
+      return <div className="mobility-grid">
+      <section className="mobility-col mobility-fleet" aria-label="Unidades disponibles">
+        <Panel title="Flota compartida" description="Disponibilidad confirmada por el servicio.">
+          <div className="mobility-filters">
+            <label className="mobility-search"><Search size={17} aria-hidden="true"/><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar estación o zona" aria-label="Buscar por estación o zona"/></label>
+            <div className="mobility-filter-buttons" role="group" aria-label="Filtrar por tipo de unidad">
+              {fleetFilters.map(({value,label,Icon})=><button key={value||'all'} type="button" className={'mobility-filter '+(mode===value?'active':'')} aria-pressed={mode===value} onClick={()=>setMode(value)}><Icon size={18}/><span>{label}</span></button>)}
+            </div>
+          </div>
+          <div className="mobility-count"><strong>Vehículos disponibles ({available})</strong><span>{filtered.length} en total</span></div>
+          <div className="fleet-list">{filtered.length?filtered.map(vehicle=><FleetCard key={vehicle.id} vehicle={vehicle} selected={selected?.id===vehicle.id} onSelect={()=>setSelected(vehicle)}/>):<Empty title="Sin unidades para este filtro">Prueba con otra estación, zona o tipo.</Empty>}</div>
+        </Panel>
+      </section>
+      <section className="mobility-col mobility-center" aria-label="Mapa y reserva">
+        <MobilityMap points={catalog.data?.points??[]} units={filtered} selectedId={selected?.id} onSelect={unit=>setSelected(unit)} title="Unidades disponibles"/>
+        <Panel title="Mi reserva" description="Estado confirmado por el servicio compartido." className="mobility-reservation">
+          <div className="content-pad">
+            {currentReservation?<div className="reservation-active">
+              <div className="reservation-head">
+                <div><strong>{currentReservation.vehicleId}</strong><small>Destino {names(currentReservation.destination)??'Pendiente'}</small></div>
+                <Badge state={currentReservation.state}/>
+              </div>
+              {currentReservation.state==='RESERVED'&&<div className={'reservation-timer '+(remaining<60000?'urgent':'')}><Clock3 size={16}/> {remaining>0?countdown(remaining)+' restantes':'Reserva vencida'}</div>}
+              {currentReservation.state==='IN_USE'&&<p className="small">Unidad en uso. Devuélvela en la estación indicada para cerrar el tramo.</p>}
+              <div className="review-strip"><div><small>Vigencia</small><strong>{localTime(currentReservation.expiresAt)}</strong></div><div><small>Destino</small><strong>{names(currentReservation.destination)??'Pendiente'}</strong></div></div>
+              {currentReservation.state==='RESERVED'&&<div className="actions"><button className="button primary" disabled={action.pending} onClick={()=>device(currentReservation,'UNLOCK')}><Zap size={16}/> Desbloqueo remoto IoT</button>
+                <Confirm label="Cancelar reserva" secondary title="Liberar la unidad reservada" disabled={action.pending} onConfirm={()=>void action.run('shared-mobility/cancel',{reservationId:currentReservation.id})}><p>La unidad volverá al inventario si está en condiciones de operar.</p></Confirm></div>}
+              {currentReservation.state==='IN_USE'&&<><Field id="return-station" label="Estación de devolución"><select id="return-station" value={station} onChange={e=>setStation(e.target.value)}><option value="">Selecciona estación</option>{catalog.data?.points.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+                <button className="button primary" disabled={action.pending||!station} onClick={()=>device(currentReservation,'LOCK')}>Solicitar bloqueo y devolver</button></>}
+              {['UNKNOWN','LOCK_PENDING','UNLOCK_PENDING'].includes(currentReservation.state)&&<button className="button secondary" disabled={action.pending} onClick={()=>device(currentReservation,'CHECK')}>Consultar estado del dispositivo</button>}
+              {['IN_USE','RETURNED'].includes(currentReservation.state)&&<details className="settings"><summary>Reportar daño</summary><div className="detail-body"><DamageForm vehicleId={currentReservation.vehicleId}/></div></details>}
+            </div>:<Empty title="No tienes reservas activas">Selecciona una unidad disponible y revisa la reserva.</Empty>}
+            {!active&&<p className="small"><NavLink className="text-button" to="/app/mapa">Planifica e inicia un viaje con un tramo compartido.</NavLink></p>}
+            <Feedback action={action}/>
+          </div>
+        </Panel>
+      </section>
+      <aside className="mobility-col mobility-detail" aria-label="Detalle de la unidad">
+        <Panel title="Detalle de la unidad" description="Revisa la ficha antes de reservar." className="mobility-detail-panel">
+          {selectedLive?<div className="content-pad">
+            <div className="detail-hero">
+              <div className="fleet-code"><strong>{selectedLive.id}</strong><small>{providerLabel(selectedLive.organization)} · {selectedLive.stationName}</small></div>
+              {selectedLive.state==='AVAILABLE'?<span className="badge success"><i/>Disponible</span>:<Badge state={selectedLive.state}/>}
+            </div>
+            <div className="detail-battery">
+              <div className="battery-label"><span><Battery size={15}/> Batería</span><strong>{selectedLive.battery}%</strong></div>
+              <div className="battery-track"><div className={'battery-fill '+batteryTone(selectedLive.battery)} style={{width:Math.max(0,Math.min(100,selectedLive.battery))+'%'}}/></div>
+            </div>
+            <div className="detail-specs">
+              <div className="detail-spec"><small>Ubicación</small><strong>{selectedLive.stationName}</strong><span>{walkDistance!==undefined?Math.round(walkDistance)+' m · '+Math.max(1,Math.round(walkDistance/75))+' min a pie':'Distancia no disponible'}</span></div>
+              <div className="detail-spec"><small>Velocidad máxima</small><strong>{maxSpeed(selectedLive.mode)} km/h</strong><span>{modeNames[selectedLive.mode]??selectedLive.mode}</span></div>
+            </div>
+            <div className="fare-breakdown" aria-label="Tarifa desglosada">
+              <div className="fare-line"><span>Inicio</span><strong>{formatMoney(startFee)}</strong></div>
+              <div className="fare-line"><span>Costo por minuto</span><strong>{formatMoney(perMinute)} × 10 min</strong></div>
+              <div className="fare-line fare-total"><span>Total estimado</span><strong>{formatMoney(totalFare)}</strong></div>
+            </div>
+            <div className="detail-actions">
+              <Confirm label="Revisar reserva" confirmLabel="Confirmar reserva" title="Confirma tu reserva" className="booking-dialog" disabled={!canReserve||action.pending} onConfirm={()=>reserve(selectedLive)}>
+                <div className="booking-summary">
+                  <div className="booking-vehicle">
+                    <div><strong>{selectedLive.id}</strong><small>{providerLabel(selectedLive.organization)} · {selectedLive.stationName}</small></div>
+                    {selectedLive.state==='AVAILABLE'?<span className="badge success"><i/>Disponible</span>:<Badge state={selectedLive.state}/>}
+                  </div>
+                  <div className="booking-meta">
+                    <div><small>Tarifa de inicio</small><strong>{formatMoney(startFee)}</strong></div>
+                    <div><small>Costo por minuto</small><strong>{formatMoney(perMinute)}</strong></div>
+                    <div><small>Tiempo estimado</small><strong>10 min</strong></div>
+                    <div><small>Saldo disponible</small><strong>{wallet.data?formatMoney(wallet.data.available):'—'}</strong></div>
+                  </div>
+                  <div className="fare-breakdown">
+                    <div className="fare-line"><span>Inicio</span><strong>{formatMoney(startFee)}</strong></div>
+                    <div className="fare-line"><span>{formatMoney(perMinute)} × 10 min</span><strong>{formatMoney(perMinute*10)}</strong></div>
+                    <div className="fare-line fare-total"><span>Costo total</span><strong>{formatMoney(totalFare)}</strong></div>
+                  </div>
+                  <ul className="booking-conditions">
+                    <li><Check size={16}/> Duración estimada de uso: 10 min</li>
+                    <li><Check size={16}/> Desbloqueo confirmado por el dispositivo IoT</li>
+                    <li><Check size={16}/> Zona permitida: estación del itinerario activo</li>
+                  </ul>
+                </div>
+              </Confirm>
+              <button type="button" className="button secondary" onClick={()=>setShowDamage(value=>!value)}><TriangleAlert size={16}/> Reportar daños</button>
+            </div>
+            {!active&&<p className="small">Para reservar necesitas un viaje activo con un tramo compartido. <NavLink className="text-button" to="/app/mapa">Planificar viaje</NavLink></p>}
+            {showDamage&&<div className="detail-panel"><DamageForm vehicleId={selectedLive.id}/></div>}
+          </div>:<Empty title="Selecciona una unidad">Elige una bicicleta o scooter de la lista o del mapa para ver su ficha.</Empty>}
+        </Panel>
+      </aside>
+    </div>;}}</Feed>
+  </div>;
 }
 export function Wallet() {
   const feed=useFeed<WalletData>('payments/wallet',5000);

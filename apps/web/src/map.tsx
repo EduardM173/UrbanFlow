@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {CircleMarker,MapContainer,Polyline,Tooltip,ZoomControl,useMap} from 'react-leaflet';
+import {CircleMarker,MapContainer,Polyline,Popup,Tooltip,ZoomControl,useMap} from 'react-leaflet';
 import type {LatLngTuple} from 'leaflet';
 import {Crosshair,MapPin,Radio} from 'lucide-react';
 import {modeNames,localTime} from './api';
@@ -64,5 +64,52 @@ export function MapPanel({points=[],links=[],active=[],vehicles=[],focused,choos
       {points.map(p=><li key={p.id}>{choose?<button className="text-button" onClick={()=>choose(p)}>{p.name}</button>:p.name}</li>)}
       {vehicles.map(v=><li key={v.vehicleId}>{v.vehicleId} · {modeNames[v.mode]} · {localTime(v.observedAt)} {v.fresh?'':'(desactualizado)'}</li>)}
     </ul></details>
+  </section>;
+}
+const mobilityColors:Record<string,string>={bicycle:'#16803d',scooter:'#ea580c'};
+export type MobilityUnit={id:string;name:string;mode:string;battery:number;state:string;organization:string;station:string;stationName:string;lat?:number;lon?:number};
+export function MobilityMap({points=[],units=[],selectedId,onSelect,title='Unidades disponibles'}:{
+  points?:Point[];units?:MobilityUnit[];selectedId?:string;onSelect?:(unit:MobilityUnit)=>void;title?:string;
+}) {
+  const [revision,setRevision]=useState(0);
+  const dict=new Map(points.map(point=>[point.id,point]));
+  const coords=(unit:MobilityUnit):LatLngTuple|undefined=>{
+    if(unit.lat!==undefined&&unit.lon!==undefined) return [unit.lat,unit.lon];
+    const point=dict.get(unit.station);
+    return point?[point.lat,point.lon]:undefined;
+  };
+  const offsets=new Map<string,number>();
+  const unitCoords=units.map(coords).filter((value):value is LatLngTuple=>Boolean(value));
+  const fit:LatLngTuple[]=unitCoords.length?unitCoords:points.map(point=>[point.lat,point.lon] as LatLngTuple);
+  const bicycle=units.filter(unit=>unit.mode==='bicycle').length;
+  const scooter=units.filter(unit=>unit.mode==='scooter').length;
+  return <section className="map-panel mobility-map" aria-label={title}>
+    <div className="map-caption"><span className="icon-tile"><MapPin size={18}/></span><div><strong>{title}</strong><small>Mapa esquemático de la red de laboratorio</small></div>
+      <button type="button" className="icon-button map-reset" onClick={()=>setRevision(n=>n+1)} aria-label="Restablecer vista"><Crosshair size={18}/></button></div>
+    <MapContainer className="leaflet-map" center={center} zoom={14} scrollWheelZoom={false} zoomControl={false}>
+      {points.map(point=><CircleMarker key={point.id} center={[point.lat,point.lon]} radius={4}
+        pathOptions={{color:'#94a3b8',fillColor:'#fff',fillOpacity:1,weight:2}}><Tooltip>{point.name}</Tooltip></CircleMarker>)}
+      {units.map(unit=>{
+        const base=coords(unit);
+        if(!base) return null;
+        const index=offsets.get(unit.station)??0;
+        offsets.set(unit.station,index+1);
+        const angle=index*2.399;
+        const spread=index?0.00045:0;
+        const position:[number,number]=[base[0]+Math.sin(angle)*spread,base[1]+Math.cos(angle)*spread];
+        return <CircleMarker key={unit.id} center={position} radius={selectedId===unit.id?10:7}
+          pathOptions={{color:'#fff',fillColor:mobilityColors[unit.mode]??'#1d63dc',fillOpacity:1,weight:2}}
+          eventHandlers={{click:()=>onSelect?.(unit)}}>
+          <Popup><strong>{unit.stationName}</strong>
+            <div>{unit.id} · {modeNames[unit.mode]??unit.mode} · {unit.battery}%</div>
+            <div>{unit.state==='AVAILABLE'?'Disponible':'Estado: '+unit.state}</div></Popup>
+        </CircleMarker>;
+      })}
+      <Reset revision={revision} points={fit}/>
+    </MapContainer>
+    <div className="mobility-map-legend" aria-label="Leyenda de unidades">
+      <span><i style={{background:mobilityColors.bicycle}}/>Bicicletas {bicycle}</span>
+      <span><i style={{background:mobilityColors.scooter}}/>Scooters {scooter}</span>
+    </div>
   </section>;
 }
