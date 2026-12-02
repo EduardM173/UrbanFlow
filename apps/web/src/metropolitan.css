@@ -286,3 +286,87 @@
 .tariffs-page .fare-workspace h3 { font-size:15px; margin-top:12px; }
 @media(max-width:1200px) { .municipal-page .form:has(#kpi-from),.audit-page .form:has(#audit-from) { grid-template-columns:1fr; }.municipal-page .form:has(#kpi-from)>.actions { max-width:none; }.fleet-workspace>.panel:first-child>.filter-bar { display:flex; width:100%; } }
 @media(max-width:767px) { .municipal-page .form:has(#kpi-from)>.filter-fields,.audit-page .form:has(#audit-from)>.filter-fields { grid-template-columns:1fr 1fr; } }
+
+/* HU-05 · Movilidad compartida */
+.mobility-page { --brand-navy:#0f2537; --primary:#1d63dc; --primary-hover:#1857c4; --primary-active:#154aa8; --primary-soft:#eaf1fd; --background:#f4f6f9; --divider:#e3e8ef; --border:#d6deea; }
+.mobility-page .page-heading { align-items:flex-start; }
+.mobility-env { white-space:normal; max-width:330px; color:#0f2537; background:#fff7e6; border-color:#f2dca1; line-height:1.35; }
+.mobility-grid { display:grid; grid-template-columns:minmax(280px,320px) minmax(0,1fr) minmax(300px,340px); gap:16px; align-items:start; }
+.mobility-col { min-width:0; display:grid; gap:16px; }
+.mobility-fleet .panel-heading,.mobility-reservation .panel-heading { padding-bottom:13px; }
+.mobility-filters { display:grid; gap:11px; padding:15px 16px 0; }
+.mobility-search { position:relative; display:flex; align-items:center; }
+.mobility-search svg { position:absolute; left:12px; color:#5b6b82; pointer-events:none; }
+.mobility-search input { width:100%; min-height:42px; padding:9px 12px 9px 38px; border:1px solid #d6deea; border-radius:9px; background:#fff; color:#0f2537; }
+.mobility-search input:focus { border-color:#1d63dc; outline:3px solid #1d63dc33; outline-offset:1px; }
+.mobility-filter-buttons { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.mobility-filter { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:52px; padding:7px 4px; border:1px solid #d6deea; border-radius:9px; background:#fff; color:#475569; font-size:12px; font-weight:650; }
+.mobility-filter:hover { background:#f4f6f9; }
+.mobility-filter.active { color:#fff; background:#1d63dc; border-color:#1d63dc; box-shadow:0 2px 6px #1d63dc33; }
+.mobility-count { display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:13px 16px 8px; font-size:12px; color:#64748b; }
+.mobility-count strong { color:#0f2537; font-size:13px; }
+.fleet-list { display:grid; gap:9px; padding:0 14px 15px; max-height:min(560px,60vh); overflow:auto; }
+.fleet-card { display:grid; gap:9px; width:100%; padding:12px; text-align:start; border:1px solid #e3e8ef; border-radius:10px; background:#fff; box-shadow:0 1px 2px #0f25370a; }
+.fleet-card:hover { border-color:#b9c9e6; }
+.fleet-card.selected { border-color:#1d63dc; box-shadow:0 0 0 2px #1d63dc22; background:#fbfdff; }
+.fleet-card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.fleet-code { display:grid; gap:2px; min-width:0; }
+.fleet-code strong { color:#0f2537; font-size:15px; letter-spacing:.01em; }
+.fleet-code small { color:#64748b; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fleet-battery { display:grid; gap:5px; }
+.battery-label { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px; color:#64748b; }
+.battery-label>span { display:inline-flex; align-items:center; gap:4px; }
+.battery-label strong { color:#334155; font-size:12px; }
+.battery-track { height:6px; border-radius:999px; background:#e8edf5; overflow:hidden; }
+.battery-fill { display:block; height:100%; border-radius:999px; background:#16a34a; transition:width .25s ease; }
+.battery-fill.warn { background:#d97706; }
+.battery-fill.low { background:#dc2626; }
+.mobility-map .map-caption { padding:12px 14px; }
+.mobility-map-legend { position:absolute; z-index:500; left:12px; bottom:12px; display:flex; flex-wrap:wrap; gap:6px 14px; padding:8px 11px; border-radius:9px; background:#fff; box-shadow:0 2px 10px #0f253726; font-size:12px; }
+.mobility-map-legend span { display:inline-flex; align-items:center; gap:6px; color:#334155; font-weight:600; }
+.mobility-map-legend i { width:9px; height:9px; border-radius:50%; }
+.mobility-map .leaflet-popup-content { font-size:12px; line-height:1.45; }
+.reservation-active { display:grid; gap:12px; }
+.reservation-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.reservation-head strong { color:#0f2537; font-size:16px; }
+.reservation-head small { display:block; color:#64748b; font-size:12px; }
+.reservation-timer { display:inline-flex; align-items:center; gap:6px; width:max-content; max-width:100%; padding:6px 10px; border-radius:8px; background:#eef4ff; color:#0f2537; font-weight:700; font-variant-numeric:tabular-nums; font-size:13px; }
+.reservation-timer.urgent { background:#fee2e2; color:#b91c1c; }
+.mobility-detail-panel .content-pad { display:grid; gap:13px; }
+.detail-hero { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.detail-hero .fleet-code strong { font-size:22px; }
+.detail-battery { display:grid; gap:6px; }
+.detail-specs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.detail-spec { display:grid; gap:3px; min-width:0; padding:10px; border:1px solid #e3e8ef; border-radius:9px; background:#fbfcfe; }
+.detail-spec small { color:#64748b; font-size:11px; }
+.detail-spec strong { color:#0f2537; font-size:14px; }
+.detail-spec span { color:#64748b; font-size:11px; }
+.fare-breakdown { border:1px solid #e3e8ef; border-radius:9px; overflow:hidden; background:#fff; }
+.fare-line { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; font-size:13px; color:#334155; border-bottom:1px solid #eef2f7; }
+.fare-line:last-child { border-bottom:0; }
+.fare-line strong { color:#0f2537; }
+.fare-line.fare-total { background:#f4f6f9; font-weight:700; }
+.detail-actions { display:grid; gap:8px; }
+.detail-actions .button { width:100%; }
+.detail-actions .button.primary { background:#1d63dc; }
+.booking-dialog { width:min(560px,calc(100vw - 28px)); }
+.booking-summary { display:grid; gap:12px; color:#334155; }
+.booking-vehicle { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; padding:12px; border:1px solid #e3e8ef; border-radius:9px; background:#fbfcfe; }
+.booking-vehicle strong { color:#0f2537; font-size:16px; }
+.booking-vehicle small { display:block; color:#64748b; font-size:12px; }
+.booking-meta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.booking-meta>div { display:grid; gap:2px; padding:9px 11px; border:1px solid #e3e8ef; border-radius:8px; background:#fff; }
+.booking-meta small { color:#64748b; font-size:11px; }
+.booking-meta strong { color:#0f2537; font-size:14px; }
+.booking-conditions { display:grid; gap:7px; margin:0; padding:12px; list-style:none; border-radius:9px; background:#f4f6f9; }
+.booking-conditions li { display:flex; align-items:flex-start; gap:7px; font-size:13px; color:#334155; }
+.booking-conditions svg { color:#16a34a; margin-top:1px; }
+@media (max-width:1279px) {
+  .mobility-grid { grid-template-columns:minmax(260px,300px) minmax(0,1fr); }
+  .mobility-detail { grid-column:1/-1; }
+}
+@media (max-width:899px) {
+  .mobility-grid { grid-template-columns:minmax(0,1fr); }
+  .mobility-detail { grid-column:auto; }
+  .fleet-list { max-height:none; }
+}
