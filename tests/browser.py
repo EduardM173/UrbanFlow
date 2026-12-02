@@ -67,7 +67,7 @@ def contrast(hex_a, hex_b):
 try:
     if args.map_only:
         driver.get(args.url + '/app/mapa')
-        heading('Planifica tu viaje')
+        heading('Planificar ruta')
         wait.until(lambda d: len(Select(by_id('origin')).options) > 2)
         button('Buscar rutas').click()
         wait.until(lambda d: 'Detalle del itinerario' in d.find_element(By.TAG_NAME, 'body').text)
@@ -84,7 +84,7 @@ try:
     heading('Iniciar sesión')
     driver.save_screenshot(str(output / '01-login-metropolitan.png'))
     sign_in('ciudadano')
-    heading('Planifica tu viaje')
+    heading('Planificar ruta')
     wait.until(lambda d: len(Select(by_id('origin')).options) > 2)
     Select(by_id('destination')).select_by_value('central')
     button('Buscar rutas').click()
@@ -143,7 +143,7 @@ try:
         button('Ver registro').click()
         wait.until(lambda d: 'Cadena causal' in d.find_element(By.TAG_NAME, 'body').text)
     driver.save_screenshot(str(output / '03-auditoria-metropolitan.png'))
-    roles = {'ciudadano': 'Planifica tu viaje', 'auditor': 'Auditoría de decisiones'}
+    roles = {'ciudadano': 'Planificar ruta', 'auditor': 'Auditoría de decisiones'}
     for handle, label in (
         ('conductor', 'Mi servicio'), ('trafico', 'Centro de tráfico'), ('proveedor', 'Mi flota'),
         ('autoridad', 'Indicadores de movilidad'), ('analista', 'Indicadores de movilidad'),

@@ -286,3 +286,97 @@
 .tariffs-page .fare-workspace h3 { font-size:15px; margin-top:12px; }
 @media(max-width:1200px) { .municipal-page .form:has(#kpi-from),.audit-page .form:has(#audit-from) { grid-template-columns:1fr; }.municipal-page .form:has(#kpi-from)>.actions { max-width:none; }.fleet-workspace>.panel:first-child>.filter-bar { display:flex; width:100%; } }
 @media(max-width:767px) { .municipal-page .form:has(#kpi-from)>.filter-fields,.audit-page .form:has(#audit-from)>.filter-fields { grid-template-columns:1fr 1fr; } }
+/* Shared mobility: coordinated inventory, station map and reservation workflow. */
+.shared-screen { display:grid; gap:16px; }
+.shared-heading { display:flex; align-items:center; gap:14px; border-bottom:1px solid var(--divider); padding-bottom:14px; }
+.shared-heading h1 { font-size:27px; }
+.shared-heading p { font-size:14px; margin-top:3px; }
+.shared-heading>.icon-tile { width:55px; height:55px; }
+.shared-heading>.callout { margin:0 0 0 auto; }
+.shared-layout { display:grid; grid-template-columns:minmax(260px,.85fr) minmax(340px,1.25fr) minmax(300px,1fr); gap:14px; align-items:start; }
+.shared-layout>.panel { border-radius:14px; box-shadow:0 2px 5px #12234815; }
+.shared-search-panel>.content-pad { padding:18px 12px; }
+.shared-search-panel .field,.shared-search-panel .vehicle-types { margin:0 5px 24px; }
+.shared-search { position:relative; display:flex; align-items:center; }
+.shared-search>svg { position:absolute; left:12px; color:#52627b; }
+.shared-search input { padding-left:36px; padding-right:35px; }
+.shared-search button { position:absolute; right:2px; }
+.shared-list-title { font-size:16px; margin:0 5px 12px; padding-top:14px; border-top:1px solid var(--divider); }
+.shared-unit-list { display:grid; gap:8px; max-height:420px; overflow:auto; }
+.shared-unit { width:100%; display:flex; align-items:center; gap:10px; padding:12px 9px; background:#fcfdff; border:1px solid var(--divider); border-radius:11px; color:var(--foreground); text-align:left; cursor:pointer; }
+.shared-unit.selected { background:#e5efff; border-color:#357ff3; box-shadow:inset 0 0 0 1px #357ff340; }
+.shared-unit>span:nth-child(2) { display:grid; gap:3px; flex:1; }
+.shared-unit>span:nth-child(3) { display:grid; gap:7px; }
+.shared-unit strong { font-size:16px; }
+.shared-unit small { font-size:11px; color:#44536c; }
+.shared-unit .travel-icon { flex-shrink:0; }
+.shared-center { display:grid; gap:14px; }
+.shared-center .illustrated-map { --map-height:400px; }
+.shared-center .panel-heading { padding:16px 20px; }
+.shared-center .empty { border:1px dashed #c6d2e3; border-radius:12px; padding:20px 14px; }
+.shared-center .map-list { display:none; }
+.shared-center .map-caption small { display:none; }
+.shared-detail>.content-pad { padding:20px; display:grid; gap:17px; }
+.shared-detail-title { display:flex; align-items:center; gap:12px; }
+.shared-detail-title>div { flex:1; }
+.shared-detail-title h2 { font-size:23px; }
+.shared-detail-title p { font-size:12px; color:#51617a; }
+.shared-vehicle-overview { display:grid; grid-template-columns:1.05fr 1fr; align-items:center; gap:14px; }
+.shared-vehicle-overview>svg { width:100%; background:#f3f6fb; border-radius:12px; }
+.shared-vehicle-overview p { display:flex; align-items:center; gap:7px; font-size:13px; margin-bottom:12px; }
+.shared-vehicle-overview small { color:#66748a; font-size:11px; }
+.shared-fare { border-block:1px solid var(--divider); padding:16px 0; }
+.shared-fare h3 { font-size:16px; margin-bottom:10px; }
+.shared-fare>strong { font-size:23px; }
+.shared-fare p,.shared-review p { color:#4e607a; font-size:13px; margin-top:7px; }
+.shared-detail .callout { margin:0; font-size:12px; }
+.shared-review { background:#f2f7ff; border:1px solid #b8d3fb; border-radius:12px; padding:14px; }
+.shared-review .button { width:100%; margin-top:13px; }
+.shared-station-marker { background:none; }
+.shared-station-marker>span { display:grid; place-items:center; width:38px; height:38px; background:#f7941d; border:3px solid white; border-radius:50% 50% 50% 4px; transform:rotate(-45deg); color:#fff; font-size:25px; box-shadow:0 3px 7px #10234840; }
+.shared-station-marker>b { position:absolute; right:-3px; top:-3px; background:#143568; color:#fff; border:2px solid white; border-radius:50%; padding:2px 5px; font-size:11px; }
+.shared-map-choice { display:block; padding:8px; margin-top:5px; background:#eef5ff; border:1px solid #c7d9f3; border-radius:6px; cursor:pointer; width:100%; }
+.shared-reservation+.shared-reservation { border-top:1px solid var(--divider); margin-top:18px; padding-top:15px; }
+.main-content:has(.shared-screen) { padding:18px 14px; }
+@media(max-width:1150px) { .shared-layout { grid-template-columns:1fr 1.3fr; }.shared-detail { grid-column:1/-1; }.shared-heading { flex-wrap:wrap; }.shared-heading>.callout { margin-left:0; } }
+@media(max-width:767px) { .shared-layout { grid-template-columns:minmax(0,1fr); }.shared-detail { grid-column:1; }.shared-heading h1 { font-size:23px; }.shared-heading>.callout { width:100%; }.shared-unit-list { max-height:310px; }.shared-center .illustrated-map { --map-height:300px; } }
+/* Dedicated tariff editor and map-first route search. */
+.fare-browsing #fare-editor { display:none; }
+.fare-editing .fare-workspace,.fare-editing .fare-current,.fare-editing>.wide-panel { display:none; }
+.fare-editing #fare-editor>.panel { max-width:none; width:100%; margin:0; }
+.fare-edit-grid { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:22px; align-items:start; }
+.fare-edit-grid>.form { padding:0; }
+.fare-edit-grid .field-grid { gap:12px; }
+.fare-edit-grid .field-grid legend { font-size:17px; padding-bottom:10px; }
+.fare-preview { border:1px solid var(--divider); border-radius:12px; padding:20px; margin:0; background:#f9fbff; position:sticky; top:18px; display:grid; gap:17px; }
+.fare-preview h2 { font-size:22px; }
+.fare-preview p { font-size:14px; }
+.route-planning { display:grid; gap:16px; }
+.route-planning .planner-workspace { grid-template-columns:minmax(340px,.85fr) minmax(0,1.65fr); gap:16px; }
+.route-planning .journey-panel .form { gap:13px; padding:18px; }
+.route-planning .planner-modes { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.route-planning .planner-modes label { padding:8px 6px; font-size:12px; gap:5px; }
+.route-planning .illustrated-map { --map-height:510px; }
+.route-planning .route-via { font-size:12px; color:#365275; }
+.route-planning .route-via .field { margin-top:10px; }
+.route-planning .route-placeholder { display:flex; align-items:center; gap:22px; padding:24px; background:#eaf1fc; }
+.route-planning .map-list { display:none; }
+.route-planning>.wide-panel { margin-top:0; }
+.damage-screen { display:grid; gap:18px; }
+.damage-layout { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:18px; align-items:start; }
+.damage-layout>div { display:grid; gap:14px; }
+.damage-vehicle { display:flex; align-items:center; gap:25px; padding:15px 24px; }
+.damage-vehicle svg { width:135px; height:100px; background:#f0f5fc; border-radius:12px; }
+.damage-evidence-preview { width:150px; height:110px; object-fit:contain; background:#f2f5f9; border-radius:10px; }
+.damage-screen .panel { border-radius:13px; }
+.damage-screen .timeline li { padding-bottom:25px; font-size:17px; }
+@media(max-width:1023px) { .fare-edit-grid,.damage-layout { grid-template-columns:1fr; }.fare-preview { position:static; }.route-planning .planner-workspace { grid-template-columns:minmax(280px,1fr) minmax(0,1.2fr); }.route-planning .planner-modes { grid-template-columns:1fr 1fr; } }
+@media(max-width:767px) { .route-planning .planner-workspace { grid-template-columns:1fr; }.route-planning .illustrated-map { --map-height:330px; }.route-planning .planner-modes { grid-template-columns:repeat(3,minmax(0,1fr)); }.damage-vehicle { padding:14px; gap:12px; }.fare-edit-grid { padding:14px; } }
+.shared-search input { padding-left:36px!important; padding-right:34px!important; }
+.shared-unit svg,.vehicle-types svg { pointer-events:none; }
+.damage-screen .panel-heading { padding:14px 20px; }
+.damage-screen .form { gap:13px; }
+.damage-screen .content-pad { padding:18px; }
+.damage-screen .timeline { margin-top:0; }
+.damage-screen .damage-evidence-preview { width:90px; height:65px; }
+.damage-screen input[type=file] { border:1px dashed #bbcce3; padding:14px; background:#f4f8ff; }

@@ -25,7 +25,8 @@ export async function seedGraph() {
     const distance=Math.round(distanceM(points.find(p=>p.id===from)!,points.find(p=>p.id===to)!)*1.16);
     return {id:from+'-'+to+'-'+mode,from,to,mode,minutes,corridor,serviceId:serviceId??null,distance,co2:Math.round(factors[mode]*distance/1000)};
   });
-  await driver.executeQuery('UNWIND $edges AS edge MATCH (a:Stop {id:edge.from}), (b:Stop {id:edge.to}) MERGE (a)-[l:CONNECTION {id:edge.id}]->(b) SET l += edge',{edges});
+  const reverse=edges.filter(edge=>edge.mode==='scooter'||edge.mode==='bicycle').map(edge=>({...edge,id:edge.to+'-'+edge.from+'-'+edge.mode,from:edge.to,to:edge.from}));
+  await driver.executeQuery('UNWIND $edges AS edge MATCH (a:Stop {id:edge.from}), (b:Stop {id:edge.to}) MERGE (a)-[l:CONNECTION {id:edge.id}]->(b) SET l += edge',{edges:[...edges,...reverse]});
 }
 export async function network() {
   const {records}=await driver.executeQuery('MATCH (a:Stop) OPTIONAL MATCH (a)-[r:CONNECTION]->(:Stop) RETURN a,collect(properties(r)) AS links ORDER BY a.id');

@@ -147,7 +147,7 @@ export function Traffic() {
 }
 type FleetVehicle={id:string;name:string;mode:string;org:string;station:string;battery:number;state:string};
 export function Provider({actor}:{actor:Actor}) {
-  const feed=useFeed<{vehicles:FleetVehicle[];incidents:{id:string;vehicleId:string;detail:string;at:string}[];usage:{id:string;vehicleId:string;state:string;expiresAt:string}[]}>('shared-mobility/provider-fleet',5000);
+  const feed=useFeed<{vehicles:FleetVehicle[];incidents:{id:string;vehicleId:string;detail:string;at:string;evidence?:string}[];usage:{id:string;vehicleId:string;state:string;expiresAt:string}[]}>('shared-mobility/provider-fleet',5000);
   const action=useAction();
   const [scope,setScope]=useState('');
   const [search,setSearch]=useState('');
@@ -175,7 +175,7 @@ export function Provider({actor}:{actor:Actor}) {
               <ReasonForm label="Confirmar retiro" busy={action.pending} submit={reason=>void action.run('shared-mobility/maintenance',{vehicleId:current.id,action:'retire',reason})}/></div></details>}
           </div>}
           <Feedback action={action}/>
-          <h3>Incidencias</h3>{data.incidents.filter(i=>i.vehicleId===current.id).map(i=><Row key={i.id} title={i.detail} detail={dateTime(i.at)}/>)}
+          <h3>Incidencias</h3>{data.incidents.filter(i=>i.vehicleId===current.id).map(i=><Row key={i.id} title={i.detail} detail={dateTime(i.at)}>{i.evidence&&<img className="damage-evidence-preview" src={i.evidence} alt="Evidencia del daño reportado"/>}</Row>)}
           <h3>Operaciones de uso</h3>{data.usage.filter(u=>u.vehicleId===current.id).map(u=><Row key={u.id} title={dateTime(u.expiresAt)}><Badge state={u.state}/></Row>)}
         </div>:<Empty title="Sin unidad seleccionada"/>}
       </Panel></div></>;

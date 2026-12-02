@@ -192,12 +192,18 @@ await makeService('shared-mobility',[
   endpoint('POST','/lab-device','internal',z.strictObject({vehicleId:id,scenario:z.enum(['normal','timeout','reject'])}),async data=>{
     await db.put('lab-device',data.vehicleId,{scenario:data.scenario});
   }),
-  endpoint('POST','/damage',['provider','citizen'],z.strictObject({vehicleId:id,type:z.enum(['brake','wheel','battery','body','other']),detail:z.string().trim().min(8).max(300),unsafe:z.boolean()}),async(data,ctx)=>db.transaction(async tx=>{
+  endpoint('POST','/damage',['provider','citizen'],z.strictObject({vehicleId:id,type:z.enum(['brake','wheel','battery','body','other']),detail:z.string().trim().min(8).max(300),unsafe:z.boolean(),evidence:z.string().max(88000).regex(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/).optional()}),async(data,ctx)=>db.transaction(async tx=>{
     await tx.lock('vehicle:'+data.vehicleId);
     const v=await vehicle(tx,data.vehicleId);
     const a=role(ctx);
     if(a.role==='provider') assertOwner(v.org===a.org);
     else assertOwner((await tx.list<Reservation>('reservations')).some(row=>row.owner===a.id&&row.vehicleId===v.id&&['IN_USE','RETURNED','UNKNOWN'].includes(row.state)));
+    if(data.evidence) {
+      const image=Buffer.from(data.evidence.split(',')[1],'base64');
+      const png=image.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+      const jpeg=image[0]===255&&image[1]===216&&image[2]===255;
+      if(image.length>65536||!(data.evidence.startsWith('data:image/png;')?png:jpeg)) reject(422,'INVALID_EVIDENCE','La evidencia debe ser una imagen PNG o JPEG de hasta 64 KB.');
+    }
     const issueId=a.id+':'+ctx.key;
     const prior=await tx.get('damage',issueId);
     if(prior) return prior;

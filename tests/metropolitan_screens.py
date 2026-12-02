@@ -27,7 +27,7 @@ try:
    wait.until(lambda d:d.find_elements(By.CSS_SELECTOR,'.panel'))
    time.sleep(1)
    if name=='05-movilidad':
-    wait.until(lambda d:d.find_elements(By.XPATH,"//button[text()='Ver unidad']"))[0].click()
+    wait.until(lambda d:d.find_elements(By.CSS_SELECTOR,'.shared-unit'))[0].click()
     driver.find_element(By.CSS_SELECTOR,'.vehicle-types button:nth-of-type(2)').click()
     assert driver.find_element(By.CSS_SELECTOR,'.vehicle-types button:nth-of-type(2)').get_attribute('aria-pressed')=='true'
     driver.find_element(By.CSS_SELECTOR,'.vehicle-types button').click()

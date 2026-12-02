@@ -10,7 +10,7 @@ import {Toaster,toast} from 'sonner';
 import {Activity,BarChart3,Bell,Bike,Bus,ChevronDown,Coins,Eye,EyeOff,LockKeyhole,LogOut,Mail,Menu,Route as RouteIcon,Settings,ShieldCheck,UserRound,Wallet,Wifi,WifiOff,X,type LucideIcon} from 'lucide-react';
 import {api,formatMoney,labels,useAction,useFeed,type Actor} from './api';
 import {Brand,Empty,ErrorSummary,Feedback,Field,Form,PageHeader,Panel} from './ui';
-import {Mobility,Planner,Profile,TripsScreen,Wallet as WalletScreen} from './citizen';
+import {DamageScreen,Mobility,Planner,Profile,TripsScreen,Wallet as WalletScreen} from './citizen';
 import {Admin,Driver,Finance,Notices,Provider,Traffic} from './operations';
 import '@fontsource-variable/inter';
 import './styles.css';
@@ -162,6 +162,7 @@ function App() {
     <Route path="/app/mapa" element={actor&&actor.role!=='citizen'?guarded(['citizen'],()=>null):<Shell actor={actor}><Planner actor={actor}/></Shell>}/>
     <Route path="/app/viajes" element={guarded(['citizen'],()=> <TripsScreen/>)}/>
     <Route path="/app/movilidad" element={guarded(['citizen'],()=> <Mobility/>)}/>
+    <Route path="/app/movilidad/danos" element={guarded(['citizen'],()=> <DamageScreen/>)}/>
     <Route path="/app/pagos" element={guarded(['citizen'],()=> <WalletScreen/>)}/>
     <Route path="/app/perfil" element={guarded(['citizen'],user=> <Profile actor={user}/>)}/>
     <Route path="/conductor/servicio" element={guarded(['driver'],()=> <Driver/>)}/>

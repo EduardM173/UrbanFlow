@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
-import {CircleMarker,MapContainer,Polyline,Tooltip,ZoomControl,useMap} from 'react-leaflet';
-import type {LatLngTuple} from 'leaflet';
+import {Marker,Popup,CircleMarker,MapContainer,Polyline,Tooltip,ZoomControl,useMap} from 'react-leaflet';
+import {divIcon,type LatLngTuple} from 'leaflet';
 import {Crosshair,MapPin,Radio} from 'lucide-react';
 import {modeNames,localTime} from './api';
 import 'leaflet/dist/leaflet.css';
@@ -24,9 +24,9 @@ function Reset({revision,points}:{revision:number;points:LatLngTuple[]}) {
 export function Mode({mode}:{mode:string}) {
   return <span className="mode"><i style={{backgroundColor:colors[mode]}}/>{modeNames[mode]??mode}</span>;
 }
-export function MapPanel({points=[],links=[],active=[],vehicles=[],focused,choose,title='Red de movilidad',endpoints,illustrated=false}:{
+export function MapPanel({points=[],links=[],active=[],vehicles=[],focused,choose,title='Red de movilidad',endpoints,illustrated=false,sharedUnits,chooseUnit}:{
   points?:Point[];links?:Link[];active?:Link[];vehicles?:Vehicle[];focused?:string;choose?:(point:Point)=>void;title?:string;
-  endpoints?:[string,string];illustrated?:boolean;
+  endpoints?:[string,string];illustrated?:boolean;sharedUnits?:{id:string;name:string;mode:string;station:string}[];chooseUnit?:(id:string)=>void;
 }) {
   const [revision,setRevision]=useState(0);
   const [selected,setSelected]=useState<Vehicle|null>(null);
@@ -52,6 +52,7 @@ export function MapPanel({points=[],links=[],active=[],vehicles=[],focused,choos
           pathOptions={{color:terminal===1?'#b45309':terminal===0?'#2563eb':'#172554',fillColor:terminal===1?'#f59e0b':'#fff',fillOpacity:1,weight:3}}
           eventHandlers={{click:()=>choose?.(point)}}><Tooltip permanent={terminal>=0} direction={terminal===1?'left':terminal===0?'right':'auto'} className={terminal>=0?'map-endpoint':undefined}>{point.name}</Tooltip></CircleMarker>;
       })}
+      {sharedUnits&&points.filter(p=>sharedUnits.some(v=>v.station===p.id)).map(p=>{const units=sharedUnits.filter(v=>v.station===p.id);return <Marker key={p.id} position={[p.lat,p.lon]} icon={divIcon({className:'shared-station-marker',html:'<span>'+ (units[0].mode==='bicycle'?'B':'S')+'</span><b>'+units.length+'</b>',iconSize:[42,48],iconAnchor:[21,44]})}><Tooltip>{p.name} · {units.length} disponibles</Tooltip><Popup><strong>{p.name}</strong>{units.map(v=><button className="shared-map-choice" key={v.id} onClick={()=>chooseUnit?.(v.id)}>{v.id} · {v.mode==='bicycle'?'Bicicleta':'Scooter'}</button>)}</Popup></Marker>;})}
       {vehicles.map(vehicle=><CircleMarker key={vehicle.vehicleId} center={[vehicle.lat,vehicle.lon]} radius={8}
         pathOptions={{color:'#fff',fillColor:vehicle.fresh?(colors[vehicle.mode]??'#2563eb'):'#64748b',fillOpacity:1,weight:2}}
         eventHandlers={{click:()=>setSelected(vehicle)}}><Tooltip>{vehicle.vehicleId} · {vehicle.fresh?'Actualizado':'Desactualizado'}</Tooltip></CircleMarker>)}
@@ -59,7 +60,7 @@ export function MapPanel({points=[],links=[],active=[],vehicles=[],focused,choos
     </MapContainer>
     {selectedLive&&<p className="map-note"><Radio size={14}/> {selectedLive.vehicleId} · GPS {localTime(selectedLive.observedAt)} · {selectedLive.fresh?'Actualizado':'Desactualizado'}
       {selectedLive.fresh&&selectedLive.estimatedAt&&selectedLive.nextStopId&&<> · Próxima parada {dict.get(selectedLive.nextStopId)?.name} · ETA estimada {localTime(selectedLive.estimatedAt)}</>}</p>}
-    <div className="map-legend">{['bus','metro','scooter','bicycle','walk'].map(mode=><Mode key={mode} mode={mode}/>)}</div>
+    <div className="map-legend">{(sharedUnits?['bicycle','scooter']:['bus','metro','scooter','bicycle','walk']).map(mode=><Mode key={mode} mode={mode}/>)}</div>
     <details className="map-list"><summary>Paradas y vehículos en lista</summary><ul>
       {points.map(p=><li key={p.id}>{choose?<button className="text-button" onClick={()=>choose(p)}>{p.name}</button>:p.name}</li>)}
       {vehicles.map(v=><li key={v.vehicleId}>{v.vehicleId} · {modeNames[v.mode]} · {localTime(v.observedAt)} {v.fresh?'':'(desactualizado)'}</li>)}
